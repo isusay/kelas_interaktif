@@ -46,6 +46,13 @@ curl -X POST "https://graph.facebook.com/v21.0/<WHATSAPP_BUSINESS_ACCOUNT_ID>/su
   -H "Authorization: Bearer <ACCESS_TOKEN>"
 ```
 
+## B2. Kredensial Google Gemini (untuk sesi 10, nota ke buku kas)
+
+1. Buka **aistudio.google.com**, masuk dengan akun Google, lalu pilih **Get API key → Create API key**.
+2. Di n8n: **Credentials → Create → Google Gemini (PaLM) API**. Isi API Key, Host biarkan bawaan.
+3. Di node **Baca nota (AI)**, pilih model Gemini jenis *Flash* dari daftar.
+4. Perhatikan privasi. Pada kuota gratis Gemini API, Google memakai isi yang dikirim dan jawabannya untuk meningkatkan produknya. Setelah akun penagihan Cloud diaktifkan, pemakaian diperlakukan sebagai layanan berbayar. Kirim hanya dokumen yang aman, seperti nota belanja, dan jangan kirim KK, KTP, atau rapor.
+
 ## C. Membuat kredensial di n8n (peserta)
 
 Buka **Credentials → Create credential**, lalu buat:
@@ -57,6 +64,7 @@ Buka **Credentials → Create credential**, lalu buat:
 | Google Sheets OAuth2 API | idem |
 | WhatsApp API | Access Token, Business Account ID |
 | WhatsApp OAuth API | Client ID = App ID, Client Secret = App Secret |
+| Google Gemini (PaLM) API | API key dari aistudio.google.com |
 
 ## D. Mengimpor workflow
 
@@ -76,10 +84,12 @@ Buka **Credentials → Create credential**, lalu buat:
 | `03-notifikasi-wa-surat-masuk.json` | Baris baru di agenda → WhatsApp kepala TU | 9 |
 | `04-bot-wa-kata-kunci.json` | Pesan WA → Switch → balasan otomatis | 9 |
 | `05-pengingat-kegiatan-terjadwal.json` | Setiap 07.00 → agenda kegiatan → pengingat WA | 9 |
+| `06-nota-ke-buku-kas.json` | Formulir foto nota → Gemini → buku kas | 10 |
 
 ### Kolom spreadsheet yang dipakai
 
 - **Buku agenda**, sheet *Surat Masuk*, baris 1: `Tanggal terima | Asal surat | Email pengirim | Perihal | Tautan file`. Kolom lain, misalnya No. agenda, Kode, dan Disposisi, boleh ditambahkan di sebelah kanan.
+- **Buku kas**, baris 1: `Tanggal nota | Toko | Nomor nota | Rincian | Total | Sumber dana | Dicatat oleh | Status`.
 - **Agenda kegiatan**: `kegiatan | tanggal | pj | hp`.
   Tulis tanggal sebagai teks `2026-12-02`, dan nomor HP diawali `62`.
 
@@ -94,6 +104,8 @@ Buka **Credentials → Create credential**, lalu buat:
 | WhatsApp `(#131030)` atau nomor ditolak | Nomor belum terdaftar sebagai penerima uji, atau formatnya salah | Daftarkan di API Setup; format `62…` tanpa + dan spasi |
 | WhatsApp Trigger tidak pernah jalan | Aplikasi belum *subscribe* ke WABA, atau workflow belum di-Publish | Lihat B.7, lalu Publish |
 | Login Google gagal setelah seminggu | OAuth consent screen masih *Testing* (External) | Login ulang, atau Publish app / gunakan Internal |
+| `Unexpected token` di Rapikan JSON | AI membungkus jawaban dengan ```json | Pakai `.replace(/```json\|```/g, '').trim()` sebelum `JSON.parse` |
+| Binary 'data' tidak ditemukan di node Gemini | Nama data biner dari formulir adalah `Foto_nota` | Isi Input Data Field Name: `Foto_nota` |
 | Pengingat terkirim jam yang salah | Zona waktu | Workflow → Settings → Timezone: Asia/Jakarta |
 
 ## Keamanan

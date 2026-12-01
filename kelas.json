@@ -41,9 +41,9 @@
   {
     "judul": "Administrasi Perkantoran Digital",
     "kode": "",
-    "deskripsi": "Pelatihan guru Manajemen Perkantoran: e-arsip, email bisnis, dan WhatsApp Business dengan otomasi n8n. Dilengkapi simulator workflow n8n di browser.",
+    "deskripsi": "Pelatihan guru Manajemen Perkantoran: e-arsip, email bisnis, WhatsApp Business dengan otomasi n8n, dan pencatatan nota otomatis dengan AI. Dilengkapi simulator workflow n8n di browser.",
     "url": "kelas-administrasi/",
-    "label": "3 hari · 9 sesi",
+    "label": "3 hari · 9 sesi + pengayaan AI",
     "unduhan": [
       {
         "nama": "Workflow n8n: latihan kenalan (.json)",
@@ -66,11 +66,15 @@
         "url": "unduhan/n8n/05-pengingat-kegiatan-terjadwal.json"
       },
       {
+        "nama": "Workflow n8n: nota ke buku kas dengan AI (.json)",
+        "url": "unduhan/n8n/06-nota-ke-buku-kas.json"
+      },
+      {
         "nama": "Panduan kredensial dan impor n8n (.md)",
         "url": "unduhan/n8n/PANDUAN-n8n.md"
       },
       {
-        "nama": "Template buku agenda (.xlsx)",
+        "nama": "Template buku agenda dan buku kas (.xlsx)",
         "url": "unduhan/template_buku_agenda.xlsx"
       }
     ]

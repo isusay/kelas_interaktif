@@ -8,7 +8,7 @@
         ],
         "options": {}
       },
-      "id": "39b37fc5-c166-42a3-9352-85d99b5ca7b0",
+      "id": "42211afd-00fe-4167-afa3-1ceb331eeb85",
       "name": "WhatsApp Trigger",
       "type": "n8n-nodes-base.whatsAppTrigger",
       "typeVersion": 1,
@@ -31,7 +31,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "b7f41564-67c6-4cf9-995c-5a74c6a470b1",
+                    "id": "87610cdb-48a7-43a0-96f3-907838c54b5b",
                     "leftValue": "={{ ($json.messages?.[0]?.text?.body ?? '').toLowerCase() }}",
                     "rightValue": "jadwal",
                     "operator": {
@@ -55,7 +55,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "2e4393c6-2c17-4c35-8fba-44de3d84b319",
+                    "id": "3975685d-fc8d-4176-846d-09f0f2eda87c",
                     "leftValue": "={{ ($json.messages?.[0]?.text?.body ?? '').toLowerCase() }}",
                     "rightValue": "legalisir",
                     "operator": {
@@ -77,7 +77,7 @@
           "renameFallbackOutput": "Lainnya"
         }
       },
-      "id": "4dee5d24-65bf-4b4d-a43d-85da468e6e10",
+      "id": "d34985d8-80ab-4a2c-810b-c2e4380ea626",
       "name": "Switch",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -94,7 +94,7 @@
         "textBody": "Jadwal layanan TU: Senin–Jumat pukul 07.30–15.00, Sabtu pukul 07.30–12.00.",
         "additionalFields": {}
       },
-      "id": "28e1baf3-0787-4322-bf4f-552b25c76814",
+      "id": "f140b180-d345-4636-8dc3-f65436bf38eb",
       "name": "Balas jadwal",
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
@@ -111,7 +111,7 @@
         "textBody": "Syarat legalisir ijazah: bawa ijazah asli dan fotokopinya (maksimal 5 lembar). Legalisir selesai dalam 2 hari kerja.",
         "additionalFields": {}
       },
-      "id": "216ccd9e-6558-43fb-8984-6cfec6f33f16",
+      "id": "07d199ce-8938-4f74-b7eb-c96515556f6c",
       "name": "Balas legalisir",
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
@@ -128,7 +128,7 @@
         "textBody": "Terima kasih telah menghubungi TU SMK Negeri Contoh. Ketik:\n• JADWAL untuk jam layanan\n• LEGALISIR untuk syarat legalisir\nAtau tunggu, petugas kami akan membalas pada jam layanan.",
         "additionalFields": {}
       },
-      "id": "8213a944-1cb7-474b-9fe2-96fa8eae810f",
+      "id": "c83e7d16-ecc9-46d2-839c-b48d2b00b1bd",
       "name": "Balas menu",
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
@@ -144,8 +144,8 @@
         "width": 560,
         "color": 5
       },
-      "id": "17d63e43-7d3d-4f97-b81b-4c491bae5486",
-      "name": "Catatan 99ca",
+      "id": "efe9239e-43a4-4c2e-bda2-9c0a136e2cec",
+      "name": "Catatan b200",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [

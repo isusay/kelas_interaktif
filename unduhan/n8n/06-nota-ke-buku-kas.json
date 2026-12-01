@@ -1,0 +1,275 @@
+{
+  "name": "Nota belanja ke buku kas (Form → Gemini → Google Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Catat Nota Belanja",
+        "formDescription": "Foto nota belanja sekolah, lalu kirim. Data otomatis masuk ke buku kas.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Foto nota",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.jpeg,.png",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sumber dana",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "BOS"
+                  },
+                  {
+                    "option": "Komite"
+                  },
+                  {
+                    "option": "Kas sekolah"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Dicatat oleh",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "84eb860b-2fa0-4bb0-bb18-f0232f77d76d",
+      "name": "Form nota",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "3b240fb6-a7e8-436c-bfcb-0bae33ef1f4a"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "Baca foto nota belanja ini. Jawab hanya JSON tanpa penjelasan, dengan kunci: tanggal (format yyyy-mm-dd), toko, nomor_nota (null bila tidak ada), items (daftar berisi nama, jumlah, harga, subtotal), dan total. Semua nilai uang berupa angka tanpa Rp dan tanpa titik.",
+        "inputType": "binary",
+        "binaryPropertyName": "Foto_nota",
+        "options": {}
+      },
+      "id": "4555f1c4-16d4-418e-af00-c5649826abf8",
+      "name": "Baca nota (AI)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0ba49a2-322f-4e45-a1bb-3f037203306a",
+              "name": "data",
+              "value": "={{ JSON.parse($json.content.parts[0].text.replace(/```json|```/g, '').trim()) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "f961a224-f423-4889-ba40-55e2a9b7cefe",
+      "name": "Rapikan JSON",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tanggal nota": "={{ $json.data.tanggal }}",
+            "Toko": "={{ $json.data.toko }}",
+            "Nomor nota": "={{ $json.data.nomor_nota || '-' }}",
+            "Rincian": "={{ $json.data.items.map(i => i.nama + ' x' + i.jumlah).join(', ') }}",
+            "Total": "={{ $json.data.total }}",
+            "Sumber dana": "={{ $('Form nota').item.json['Sumber dana'] }}",
+            "Dicatat oleh": "={{ $('Form nota').item.json['Dicatat oleh'] }}",
+            "Status": "={{ $json.data.items.reduce((s, i) => s + Number(i.subtotal), 0) === Number($json.data.total) ? 'Cocok' : 'Perlu dicek' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tanggal nota",
+              "displayName": "Tanggal nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Toko",
+              "displayName": "Toko",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nomor nota",
+              "displayName": "Nomor nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Rincian",
+              "displayName": "Rincian",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sumber dana",
+              "displayName": "Sumber dana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Dicatat oleh",
+              "displayName": "Dicatat oleh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b1c4f761-f316-4bc3-9163-f378480ef750",
+      "name": "Catat ke buku kas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sebelum dipakai\n1. **Baca nota (AI)**: buat kredensial *Google Gemini (PaLM) API* dengan API key dari aistudio.google.com, lalu pilih model Gemini (Flash).\n2. **Catat ke buku kas**: pilih spreadsheet dan sheet. Baris 1: Tanggal nota, Toko, Nomor nota, Rincian, Total, Sumber dana, Dicatat oleh, Status.\n3. Klik node **Form nota** → *Test URL* untuk mencoba; setelah Publish pakai *Production URL*.\n4. Bendahara memeriksa baris berstatus **Perlu dicek**. Nota asli tetap disimpan.\n5. Jangan kirim dokumen berisi data pribadi lewat kuota gratis Gemini.",
+        "height": 280,
+        "width": 600,
+        "color": 5
+      },
+      "id": "c184168f-0cbb-4bfd-93d6-4618660c6a2e",
+      "name": "Catatan 37d6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Form nota": {
+      "main": [
+        [
+          {
+            "node": "Baca nota (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baca nota (AI)": {
+      "main": [
+        [
+          {
+            "node": "Rapikan JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rapikan JSON": {
+      "main": [
+        [
+          {
+            "node": "Catat ke buku kas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
