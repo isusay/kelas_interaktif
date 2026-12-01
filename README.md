@@ -9,6 +9,7 @@ kelas_interaktif/
 ├── kelas.json          # DAFTAR KELAS: edit di sini
 ├── kelas-iot/index.html
 ├── kelas-pcd/index.html
+├── kelas-excel/index.html
 └── unduhan/            # zip praktikum, notebook, dsb.
 ```
 

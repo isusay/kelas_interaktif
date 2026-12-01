@@ -6,7 +6,10 @@
     "url": "kelas-iot/",
     "label": "8 bab · 25 pelajaran",
     "unduhan": [
-      {"nama": "Paket praktikum ESP32 (22 sketch + diagram Wokwi)", "url": "unduhan/praktikum_iot_bab1-8.zip"}
+      {
+        "nama": "Paket praktikum ESP32 (22 sketch + diagram Wokwi)",
+        "url": "unduhan/praktikum_iot_bab1-8.zip"
+      }
     ]
   },
   {
@@ -16,7 +19,23 @@
     "url": "kelas-pcd/",
     "label": "Pertemuan 1–7",
     "unduhan": [
-      {"nama": "Notebook praktikum Python pertemuan 1–7", "url": "unduhan/notebook_pcd_minggu1-7.zip"}
+      {
+        "nama": "Notebook praktikum Python pertemuan 1–7",
+        "url": "unduhan/notebook_pcd_minggu1-7.zip"
+      }
+    ]
+  },
+  {
+    "judul": "Pelatihan Excel",
+    "kode": "",
+    "deskripsi": "Rumus dan referensi, fungsi dasar dan pesan error, logika dan pencarian data, dengan lembar kerja simulasi yang bisa langsung diisi rumus.",
+    "url": "kelas-excel/",
+    "label": "3 sesi · prototipe",
+    "unduhan": [
+      {
+        "nama": "File latihan Excel (.xlsx)",
+        "url": "unduhan/latihan_excel_sesi1-3.xlsx"
+      }
     ]
   }
 ]

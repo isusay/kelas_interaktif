@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pelatihan Excel Interaktif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday training for office staff: practical, calm, confidence-building
+   IDEA a working ledger: the lesson is a live sheet you type into, with the teacher's notes beside it
+   PICTURE the spreadsheet grid itself, with coloured outlines for the cells a formula points to
+   COLOUR white paper, graphite ink, a deep teal for actions, four reference colours for highlighted ranges
+   TYPE Public Sans for text, JetBrains Mono for formulas and cell addresses
+   LAYOUT sidebar sessions | sheet (wide) + step panel; phone: title, sheet (scrolls sideways), panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111416);--ink:light-dark(#17202a,#e8ecef);--mute:light-dark(#56616c,#a1abb4);--line:light-dark(#dfe4e8,#2a3036);--grid:light-dark(#e3e7eb,#2b3238);--hd:light-dark(#f3f5f7,#1a1f23);--surf:light-dark(#f5f7f8,#171b1f);--acc:light-dark(#0b6e69,#5fd0c8);--accbg:light-dark(#e3f4f3,#12302e);--sel:#0b6e69;--err:light-dark(#c0392b,#ff8a7a);--ok:light-dark(#1d7a3e,#6fdc95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px max(16px,2vw);background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;white-space:nowrap}
+#menu{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surf);cursor:pointer}
+.home{margin-left:auto;font-size:15px;color:var(--mute);text-decoration:none;white-space:nowrap}
+.prog{font-size:15px;color:var(--mute);white-space:nowrap}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr)}
+aside{position:sticky;top:65px;height:calc(100vh - 65px);overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line);padding:18px 14px 40px;background:var(--bg)}
+.grp h3{font-size:14px;font-weight:700;color:var(--acc);margin:8px 0 6px 8px}
+.grp a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:16px;min-height:42px}
+.grp a:hover{background:var(--surf)}
+.grp a.on{background:var(--acc);color:var(--bg)}
+.grp a b{font:600 13px "JetBrains Mono",monospace;width:20px;flex:none;opacity:.7}
+.grp a small{margin-left:auto;font-size:12px;opacity:.75;white-space:nowrap;flex:none}
+main{padding:22px max(16px,2.4vw) 60px;max-width:1360px}
+.crumb{font-size:15px;color:var(--mute)}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:2px 0 6px;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 16px;max-width:72ch}
+.work{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:16px;align-items:start}
+/* sheet */
+.sheet{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.bar{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:var(--hd)}
+.nb{flex:none;width:76px;display:grid;place-items:center;font:600 15px "JetBrains Mono",monospace;border-right:1px solid var(--line)}
+.fxl{flex:none;width:40px;display:grid;place-items:center;font:italic 600 16px Georgia,serif;color:var(--mute);border-right:1px solid var(--line)}
+#fb{flex:1;border:0;background:var(--bg);padding:0 12px;height:46px;font:16px "JetBrains Mono",monospace;outline:none}
+#fb:focus{box-shadow:inset 0 0 0 2px var(--sel)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-bottom:1px solid var(--line);align-items:center}
+.tools button,.tools select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;cursor:pointer;font-size:15px}
+.tools button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.tools .sp{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.gwrap{overflow:auto;max-height:560px}
+table.g{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%}
+.g th{position:sticky;top:0;background:var(--hd);color:var(--mute);font:600 13px "JetBrains Mono",monospace;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);padding:4px 6px;height:28px;z-index:2}
+.g th.rh{position:sticky;left:0;z-index:3;width:40px;text-align:center}
+.g td.rh{position:sticky;left:0;background:var(--hd);color:var(--mute);font:600 13px "JetBrains Mono",monospace;text-align:center;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);z-index:1;width:40px}
+.g th.hl,.g td.rh.hl{background:var(--accbg);color:var(--acc)}
+.g td.c{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);height:34px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;cursor:cell;position:relative}
+.g td.n{text-align:right;font-variant-numeric:tabular-nums}
+.g td.e{color:var(--err);font-weight:700;text-align:center}
+.g td.b{text-align:center}
+.g td.hd{font-weight:700;background:var(--surf)}
+.g td.in{background:light-dark(#fff8d6,#2e2a14)}
+.g td.f{font:14px "JetBrains Mono",monospace;color:var(--acc);text-align:left}
+.g td.s{outline:2.5px solid var(--sel);outline-offset:-2px;z-index:1}
+.g td.r0{box-shadow:inset 0 0 0 2px #2f6fde}.g td.r1{box-shadow:inset 0 0 0 2px #d9480f}.g td.r2{box-shadow:inset 0 0 0 2px #7b3fe4}.g td.r3{box-shadow:inset 0 0 0 2px #2b8a3e}
+.g td.flash{animation:fl .6s}
+@keyframes fl{from{background:var(--accbg)}}
+@media(prefers-reduced-motion:reduce){.g td.flash{animation:none}}
+.status{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);min-height:40px}
+.status .v{font:600 14px "JetBrains Mono",monospace;color:var(--ink)}
+.status .w{color:var(--err);font-weight:600}
+/* panel */
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;background:var(--bg);position:sticky;top:80px}
+.ph{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--mute)}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;color:#fff}
+.t-Masalah{background:#b9382c}.t-Konsep{background:#0b6e69}.t-Kasus{background:#a35a0b}.t-Rekap{background:#3b5bb5}
+.panel h2{font-size:25px;line-height:1.12;margin:10px 0 8px}
+.body p{margin:0 0 10px}.body ul{margin:0 0 10px;padding-left:20px}.body li{margin-bottom:4px}
+.body code,.task code,.key code{font-size:14px;background:var(--surf);border:1px solid var(--line);border-radius:5px;padding:0 5px;overflow-wrap:anywhere}
+.task{border:2px dashed var(--acc);border-radius:10px;padding:12px 14px;margin:4px 0 12px;background:var(--accbg)}
+.task b.h{display:block;font-size:13px;color:var(--acc);margin-bottom:2px}
+.task .res{margin-top:8px;font-weight:600;font-size:15px}
+.task .res.ok{color:var(--ok)}.task .res.no{color:var(--mute);font-weight:500}
+.task button{margin-top:8px;min-height:38px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--acc);padding:0 12px;cursor:pointer;font-size:14px;font-weight:600}
+.key{background:var(--surf);border-left:4px solid var(--acc);border-radius:6px;padding:10px 14px;margin:0 0 14px;font-size:16px}
+.key b{display:block;font-size:13px;color:var(--acc)}
+.nav{display:flex;gap:8px;margin-top:auto}
+.nav button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surf);padding:0 14px;cursor:pointer}
+.nav .nx{flex:1;background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700;text-align:left}
+.nav button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:16px 0 6px;overflow-x:auto;padding-bottom:4px}
+.steps button{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px;min-width:44px}
+.steps i{font:600 14px "JetBrains Mono",monospace;font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);position:relative}
+.steps .done i{border-color:var(--acc);color:var(--acc)}
+.steps .cur i{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.steps .solved i::after{content:"✓";position:absolute;right:-6px;top:-6px;font-size:11px;background:var(--ok);color:#fff;border-radius:50%;width:16px;height:16px;display:grid;place-items:center}
+.steps small{font-size:13px;color:var(--mute);text-align:center;line-height:1.2}
+.steps .cur small{color:var(--ink);font-weight:700}
+.cheat{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.cheat h3{margin:0 0 8px;font-size:19px}
+.cheat .scroll{overflow-x:auto}
+.cheat table{border-collapse:collapse;width:100%;font-size:15px}
+.cheat td,.cheat th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.cheat th{font-size:13px;color:var(--mute)}
+.cheat td:first-child{font:14px "JetBrains Mono",monospace;color:var(--acc);white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.soon{border:1px dashed var(--acc);border-radius:14px;padding:22px;max-width:760px;background:var(--surf);margin-top:14px}
+.soon a{display:inline-flex;align-items:center;min-height:44px;margin:6px 8px 0 0;padding:0 14px;border-radius:10px;background:var(--acc);color:var(--bg);text-decoration:none}
+@media(max-width:1150px){.work{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#menu{display:grid;place-items:center}aside{position:fixed;left:0;top:65px;width:min(320px,88vw);z-index:30;transform:translateX(-105%);transition:transform .2s;box-shadow:0 10px 30px rgba(0,0,0,.25)}aside.open{transform:none}.prog{display:none}.steps small{display:none}}
+@media(max-width:600px){.brand span{display:none}.tools .sp{margin-left:0}.panel h2{font-size:22px}.nb{width:58px}.fxl{width:30px}}
+</style>
+</head>
+<body>
+<header class="top">
+<button id="menu" aria-label="Buka daftar sesi"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<a class="brand" href="#sesi-1"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0b6e69"/><path d="M6 11h20M6 17h20M6 23h20M13 6v20M20 6v20" stroke="#bfe7e4" stroke-width="1.6"/><rect x="13" y="11" width="7" height="6" fill="#fff"/></svg><span>Pelatihan Excel</span></a>
+<a class="home" href="../">← Semua kelas</a>
+<span class="prog" id="prog"></span>
+</header>
+<div class="wrap">
+<aside id="side" aria-label="Daftar sesi"></aside>
+<main id="main"></main>
+</div>
+<script>
+{
+/* ===== Mesin rumus spreadsheet sederhana (subset Excel) ===== */
+const ERR = {DIV:"#DIV/0!",NAME:"#NAME?",VAL:"#VALUE!",REF:"#REF!",NA:"#N/A",NUM:"#NUM!",CIRC:"#CIRC!"};
+class XErr{constructor(c){this.code=c}toString(){return this.code}}
+const isErr=v=>v instanceof XErr;
+const colNum=s=>{let n=0;for(const ch of s)n=n*26+ch.charCodeAt(0)-64;return n};
+const colName=n=>{let s="";while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
+const addr=(c,r)=>colName(c)+r;
+const parseAddr=a=>{const m=/^\$?([A-Z]{1,2})\$?(\d+)$/.exec(a);return m?{c:colNum(m[1]),r:+m[2]}:null};
+
+/* mode: "id" (pemisah ; desimal ,) atau "en" (pemisah , desimal .) */
+function tokenize(src,mode){
+  const sep=mode==="en"?",":";",dec=mode==="en"?".":",";
+  const t=[];let i=0;
+  while(i<src.length){
+    const ch=src[i];
+    if(ch===" "){i++;continue}
+    if(ch==='"'){let j=i+1,s="";while(j<src.length){if(src[j]==='"'){if(src[j+1]==='"'){s+='"';j+=2;continue}break}s+=src[j++]}
+      if(j>=src.length)throw new XErr(ERR.VAL);t.push({k:"str",v:s,a:i,b:j+1});i=j+1;continue}
+    const ref=/^(\$?)([A-Za-z]{1,2})(\$?)(\d+)(?:(:)(\$?)([A-Za-z]{1,2})(\$?)(\d+))?/.exec(src.slice(i));
+    if(ref&&!/^[A-Za-z(]/.test(src.slice(i+ref[0].length))&&(i===0||!/[A-Za-z0-9_.]/.test(src[i-1]))){
+      const p={k:"ref",a:i,b:i+ref[0].length,c1:colNum(ref[2].toUpperCase()),r1:+ref[4],ac1:!!ref[1],ar1:!!ref[3]};
+      if(ref[5]){Object.assign(p,{range:true,c2:colNum(ref[7].toUpperCase()),r2:+ref[9],ac2:!!ref[6],ar2:!!ref[8]})}
+      t.push(p);i+=ref[0].length;continue}
+    const num=new RegExp("^\\d+(\\"+dec+"\\d+)?(%)?").exec(src.slice(i));
+    if(num){let v=parseFloat(num[0].replace("%","").replace(dec,"."));if(num[2])v/=100;t.push({k:"num",v,a:i,b:i+num[0].length});i+=num[0].length;continue}
+    const id=/^[A-Za-z_][A-Za-z0-9_.]*/.exec(src.slice(i));
+    if(id){const name=id[0].toUpperCase();t.push({k:(name==="TRUE"||name==="FALSE")&&src[i+id[0].length]!=="("?"bool":"name",v:name,a:i,b:i+id[0].length});i+=id[0].length;continue}
+    const two=src.substr(i,2);
+    if(two==="<="||two===">="||two==="<>"){t.push({k:"op",v:two,a:i,b:i+2});i+=2;continue}
+    if("+-*/^&=<>()".includes(ch)){t.push({k:"op",v:ch,a:i,b:i+1});i++;continue}
+    if(ch===sep){t.push({k:"sep",a:i,b:i+1});i++;continue}
+    if(ch===(mode==="en"?";":",")){const e=new XErr(ERR.NAME);e.hint=mode==="en"?"Pemisah argumen harus koma (,)":"Pemisah argumen harus titik koma (;)";throw e}
+    throw new XErr(ERR.NAME);
+  }
+  return t;
+}
+function parse(tokens){
+  let p=0;const peek=()=>tokens[p],next=()=>tokens[p++];
+  const expect=v=>{const t=next();if(!t||t.v!==v)throw new XErr(ERR.NAME)};
+  const PREC={"=":1,"<>":1,"<":1,">":1,"<=":1,">=":1,"&":2,"+":3,"-":3,"*":4,"/":4,"^":5};
+  function primary(){
+    const t=next();if(!t)throw new XErr(ERR.NAME);
+    if(t.k==="num")return{t:"num",v:t.v};
+    if(t.k==="str")return{t:"str",v:t.v};
+    if(t.k==="bool")return{t:"bool",v:t.v==="TRUE"};
+    if(t.k==="ref")return t.range?{t:"range",c1:t.c1,r1:t.r1,c2:t.c2,r2:t.r2}:{t:"ref",c:t.c1,r:t.r1};
+    if(t.k==="op"&&t.v==="("){const e=expr(0);expect(")");return e}
+    if(t.k==="op"&&(t.v==="-"||t.v==="+")){const e=primary();return t.v==="-"?{t:"neg",e}:e}
+    if(t.k==="name"){if(!peek()||peek().v!=="(")return{t:"badname",v:t.v};next();const args=[];
+      if(peek()&&peek().v===")"){next();return{t:"fn",n:t.v,args}}
+      while(true){if(peek()&&(peek().k==="sep"||peek().v===")"))args.push({t:"blank"});else args.push(expr(0));const s=next();if(!s)throw new XErr(ERR.NAME);if(s.v===")")break;if(s.k!=="sep")throw new XErr(ERR.NAME)}
+      return{t:"fn",n:t.v,args}}
+    throw new XErr(ERR.NAME);
+  }
+  function expr(min){let l=primary();while(true){const t=peek();if(!t||t.k!=="op"||!(t.v in PREC))break;const pr=PREC[t.v];if(pr<min)break;next();const r=expr(pr+.5);l={t:"bin",o:t.v,l,r}}return l}
+  const e=expr(0);if(p<tokens.length)throw new XErr(ERR.NAME);return e;
+}
+
+/* nilai teks → angka sesuai mode (untuk input sel dan koersi) */
+function parseLiteral(s,mode){
+  if(String(s).startsWith("'"))return String(s).slice(1);
+  const x=String(s).trim();if(x==="")return null;
+  if(/^(TRUE|FALSE)$/i.test(x))return x.toUpperCase()==="TRUE";
+  const n=toNumberStr(x,mode);return n===null?x:n;
+}
+function toNumberStr(x,mode){
+  let s=String(x).trim(),pct=false;if(s.endsWith("%")){pct=true;s=s.slice(0,-1)}
+  s=s.replace(/^rp\s?/i,"");
+  let ok;
+  if(mode==="en"){ok=/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(s);if(ok)s=s.replace(/,/g,"")}
+  else{ok=/^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s);if(ok)s=s.replace(/\./g,"").replace(",",".")}
+  if(!ok)return null;let v=parseFloat(s);return pct?v/100:v;
+}
+
+class Sheet{
+  constructor(mode="id"){this.cells={};this.mode=mode;this.cache={}}
+  set(a,raw){if(raw===""||raw==null)delete this.cells[a];else this.cells[a]=String(raw);this.cache={}}
+  raw(a){return this.cells[a]??""}
+  value(a){if(a in this.cache){if(this.cache[a]==="__busy")return new XErr(ERR.CIRC);return this.cache[a]}
+    const raw=this.cells[a];if(raw==null)return null;
+    if(!raw.startsWith("=")){const v=parseLiteral(raw,this.mode);this.cache[a]=v;return v}
+    this.cache[a]="__busy";let v;
+    try{v=this.evalNode(parse(tokenize(raw.slice(1),this.mode)));if(v&&v.t==="arr")v=v.rows[0][0]}catch(e){v=isErr(e)?e:new XErr(ERR.VAL)}
+    if(v===null)v=0;this.cache[a]=v;return v}
+  hint(a){const raw=this.cells[a];if(!raw||!raw.startsWith("="))return null;try{parse(tokenize(raw.slice(1),this.mode));return null}catch(e){return e.hint||null}}
+  rangeVals(n){const rows=[];if(n.r1<1||n.c1<1)throw new XErr(ERR.REF);for(let r=Math.min(n.r1,n.r2);r<=Math.max(n.r1,n.r2);r++){const row=[];for(let c=Math.min(n.c1,n.c2);c<=Math.max(n.c1,n.c2);c++)row.push(this.value(addr(c,r)));rows.push(row)}return{t:"arr",rows}}
+  evalNode(n){
+    switch(n.t){
+      case"num":return n.v;case"str":return n.v;case"bool":return n.v;case"blank":return null;
+      case"ref":if(n.r<1||n.c<1)return new XErr(ERR.REF);return this.value(addr(n.c,n.r));
+      case"range":return this.rangeVals(n);
+      case"badname":return new XErr(ERR.NAME);
+      case"neg":{const v=num(scalar(this.evalNode(n.e)),this.mode);return isErr(v)?v:-v}
+      case"bin":{const l=scalar(this.evalNode(n.l)),r=scalar(this.evalNode(n.r));if(isErr(l))return l;if(isErr(r))return r;
+        if(n.o==="&")return txt(l,this.mode)+txt(r,this.mode);
+        if("+-*/^".includes(n.o)){const a=num(l,this.mode),b=num(r,this.mode);if(isErr(a))return a;if(isErr(b))return b;
+          if(n.o==="+")return a+b;if(n.o==="-")return a-b;if(n.o==="*")return a*b;if(n.o==="/")return b===0?new XErr(ERR.DIV):a/b;const p=Math.pow(a,b);return isFinite(p)?p:new XErr(ERR.NUM)}
+        const c=cmp(l,r);return n.o==="="?c===0:n.o==="<>"?c!==0:n.o==="<"?c<0:n.o===">"?c>0:n.o==="<="?c<=0:c>=0}
+      case"fn":{const f=FN[n.n];if(!f)return new XErr(ERR.NAME);return f(n.args,this)}
+    }
+  }
+  /* geser referensi relatif dalam rumus (untuk isi ke bawah / kanan) */
+  shift(raw,dr,dc){if(!raw.startsWith("="))return raw;let toks;try{toks=tokenize(raw.slice(1),this.mode)}catch(e){return raw}
+    let s=raw.slice(1),out="",pos=0;
+    for(const t of toks){if(t.k!=="ref")continue;out+=s.slice(pos,t.a);
+      const one=(c,r,ac,ar)=>{const nc=ac?c:c+dc,nr=ar?r:r+dr;return nc<1||nr<1?"#REF!":(ac?"$":"")+colName(nc)+(ar?"$":"")+nr};
+      out+=one(t.c1,t.r1,t.ac1,t.ar1)+(t.range?":"+one(t.c2,t.r2,t.ac2,t.ar2):"");pos=t.b}
+    return"="+out+s.slice(pos)}
+  convert(raw,from,to){if(!raw.startsWith("=")||from===to)return raw;let toks;try{toks=tokenize(raw.slice(1),from)}catch(e){return raw}
+    let s=raw.slice(1),out="",pos=0;for(const t of toks){if(t.k==="sep"){out+=s.slice(pos,t.a)+(to==="en"?",":";");pos=t.b}else if(t.k==="num"){out+=s.slice(pos,t.a)+s.slice(t.a,t.b).replace(from==="en"?".":",",to==="en"?".":",");pos=t.b}}
+    return"="+out+s.slice(pos)}
+  refsOf(a){const raw=this.cells[a];if(!raw||!raw.startsWith("="))return[];try{return tokenize(raw.slice(1),this.mode).filter(t=>t.k==="ref")}catch(e){return[]}}
+}
+const scalar=v=>v&&v.t==="arr"?(v.rows.length===1&&v.rows[0].length===1?v.rows[0][0]:new XErr(ERR.VAL)):v;
+function num(v,mode){if(isErr(v))return v;if(v===null)return 0;if(typeof v==="number")return v;if(typeof v==="boolean")return v?1:0;const n=toNumberStr(v,mode);return n===null?new XErr(ERR.VAL):n}
+function txt(v,mode){if(v===null)return"";if(typeof v==="boolean")return v?"TRUE":"FALSE";if(typeof v==="number"){const s=String(+v.toPrecision(15));return mode==="en"?s:s.replace(".",",")}return String(v)}
+function cmp(a,b){if(a===null)a=typeof b==="string"?"":0;if(b===null)b=typeof a==="string"?"":0;
+  const rank=v=>typeof v==="number"?0:typeof v==="string"?1:2;if(rank(a)!==rank(b))return rank(a)-rank(b);
+  if(typeof a==="string"){a=a.toLowerCase();b=b.toLowerCase()}return a<b?-1:a>b?1:0}
+const flat=v=>v&&v.t==="arr"?v.rows.flat():[v];
+function nums(args,sh,{direct=true}={}){const out=[];for(const a of args){const v=sh.evalNode(a);if(v&&v.t==="arr"){for(const x of v.rows.flat()){if(isErr(x))throw x;if(typeof x==="number")out.push(x)}}else{if(isErr(v))throw v;if(v===null)continue;const n=num(v,sh.mode);if(isErr(n))throw n;if(direct)out.push(n)}}return out}
+function wrap(f){return(args,sh)=>{try{return f(args,sh)}catch(e){if(isErr(e))return e;throw e}}}
+function crit(c,mode){if(typeof c==="number"||typeof c==="boolean")return v=>cmp(v,c)===0;
+  const m=/^(<=|>=|<>|<|>|=)?(.*)$/s.exec(String(c??""));const op=m[1]||"=",rhs=m[2];const n=toNumberStr(rhs,mode);
+  if(n!==null){return v=>{if(typeof v!=="number"){if(op==="<>")return true;return false}return op==="="?v===n:op==="<>"?v!==n:op==="<"?v<n:op===">"?v>n:op==="<="?v<=n:v>=n}}
+  const re=new RegExp("^"+rhs.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$","i");
+  return v=>{if(op==="="||op==="<>"){const hit=(v===null||typeof v==="string")&&re.test(v??"");return op==="="?hit:!hit}
+    if(typeof v!=="string")return false;const c=cmp(v,rhs);return op==="<"?c<0:op===">"?c>0:op==="<="?c<=0:c>=0}}
+const round=(x,d)=>{const f=Math.pow(10,d);return Math.sign(x)*Math.round(Math.abs(x)*f+1e-9)/f};
+const ev=(a,sh)=>scalar(sh.evalNode(a));
+const FN={
+  SUM:wrap((a,sh)=>nums(a,sh).reduce((s,x)=>s+x,0)),
+  AVERAGE:wrap((a,sh)=>{const n=nums(a,sh);return n.length?n.reduce((s,x)=>s+x,0)/n.length:new XErr(ERR.DIV)}),
+  MIN:wrap((a,sh)=>{const n=nums(a,sh);return n.length?Math.min(...n):0}),
+  MAX:wrap((a,sh)=>{const n=nums(a,sh);return n.length?Math.max(...n):0}),
+  COUNT:wrap((a,sh)=>a.reduce((s,x)=>s+flat(sh.evalNode(x)).filter(v=>typeof v==="number").length,0)),
+  COUNTA:wrap((a,sh)=>a.reduce((s,x)=>s+flat(sh.evalNode(x)).filter(v=>v!==null&&v!=="").length,0)),
+  COUNTBLANK:wrap((a,sh)=>flat(sh.evalNode(a[0])).filter(v=>v===null||v==="").length),
+  ROUND:wrap((a,sh)=>{const x=num(ev(a[0],sh),sh.mode),d=num(ev(a[1]||{t:"num",v:0},sh),sh.mode);if(isErr(x))return x;if(isErr(d))return d;return round(x,d)}),
+  ROUNDUP:wrap((a,sh)=>{const x=num(ev(a[0],sh),sh.mode),d=num(ev(a[1]||{t:"num",v:0},sh),sh.mode);if(isErr(x))return x;const f=10**d;return Math.sign(x)*Math.ceil(Math.abs(x)*f-1e-9)/f}),
+  ROUNDDOWN:wrap((a,sh)=>{const x=num(ev(a[0],sh),sh.mode),d=num(ev(a[1]||{t:"num",v:0},sh),sh.mode);if(isErr(x))return x;const f=10**d;return Math.sign(x)*Math.floor(Math.abs(x)*f+1e-9)/f}),
+  ABS:wrap((a,sh)=>{const x=num(ev(a[0],sh),sh.mode);return isErr(x)?x:Math.abs(x)}),
+  IF:wrap((a,sh)=>{if(a.length<2)return new XErr(ERR.NAME);const c=ev(a[0],sh);if(isErr(c))return c;const b=typeof c==="string"?(()=>{throw new XErr(ERR.VAL)})():!!num(c,sh.mode);return b?ev(a[1],sh):a[2]?ev(a[2],sh):false}),
+  IFS:wrap((a,sh)=>{for(let i=0;i+1<a.length;i+=2){const c=ev(a[i],sh);if(isErr(c))return c;if(c===true||(typeof c==="number"&&c!==0))return ev(a[i+1],sh)}return new XErr(ERR.NA)}),
+  AND:wrap((a,sh)=>a.every(x=>flat(sh.evalNode(x)).every(v=>{if(isErr(v))throw v;return v===null||typeof v==="string"||!!v}))),
+  OR:wrap((a,sh)=>a.some(x=>flat(sh.evalNode(x)).some(v=>{if(isErr(v))throw v;return typeof v!=="string"&&!!v}))),
+  NOT:wrap((a,sh)=>{const v=ev(a[0],sh);return isErr(v)?v:!num(v,sh.mode)}),
+  IFERROR:wrap((a,sh)=>{const v=ev(a[0],sh);return isErr(v)?ev(a[1],sh):v}),
+  COUNTIF:wrap((a,sh)=>{const f=crit(ev(a[1],sh),sh.mode);return flat(sh.evalNode(a[0])).filter(f).length}),
+  SUMIF:wrap((a,sh)=>{const f=crit(ev(a[1],sh),sh.mode),k=flat(sh.evalNode(a[0])),s=a[2]?flat(sh.evalNode(a[2])):k;let t=0;k.forEach((v,i)=>{if(f(v)&&typeof s[i]==="number")t+=s[i]});return t}),
+  AVERAGEIF:wrap((a,sh)=>{const f=crit(ev(a[1],sh),sh.mode),k=flat(sh.evalNode(a[0])),s=a[2]?flat(sh.evalNode(a[2])):k;let t=0,n=0;k.forEach((v,i)=>{if(f(v)&&typeof s[i]==="number"){t+=s[i];n++}});return n?t/n:new XErr(ERR.DIV)}),
+  COUNTIFS:wrap((a,sh)=>{const sets=[];for(let i=0;i+1<a.length;i+=2)sets.push([flat(sh.evalNode(a[i])),crit(ev(a[i+1],sh),sh.mode)]);return sets[0][0].filter((_,j)=>sets.every(([r,f])=>f(r[j]))).length}),
+  SUMIFS:wrap((a,sh)=>{const s=flat(sh.evalNode(a[0])),sets=[];for(let i=1;i+1<a.length;i+=2)sets.push([flat(sh.evalNode(a[i])),crit(ev(a[i+1],sh),sh.mode)]);let t=0;s.forEach((v,j)=>{if(typeof v==="number"&&sets.every(([r,f])=>f(r[j])))t+=v});return t}),
+  VLOOKUP:wrap((a,sh)=>{const key=ev(a[0],sh);if(isErr(key))return key;const tb=sh.evalNode(a[1]);if(!tb||tb.t!=="arr")return new XErr(ERR.VAL);const col=num(ev(a[2],sh),sh.mode);if(isErr(col))return col;
+    if(col<1)return new XErr(ERR.VAL);if(col>tb.rows[0].length)return new XErr(ERR.REF);
+    const approx=a[3]&&a[3].t!=="blank"?!!num(ev(a[3],sh),sh.mode):true;const first=tb.rows.map(r=>r[0]);let idx=-1;
+    if(!approx){idx=first.findIndex(v=>v!==null&&cmp(v,key)===0)}
+    else{let lo=0,hi=first.length-1;while(lo<=hi){const mid=(lo+hi)>>1;const v=first[mid];if(v===null||typeof v!==typeof key){hi=mid-1;continue}if(cmp(v,key)<=0){idx=mid;lo=mid+1}else hi=mid-1}}
+    return idx<0?new XErr(ERR.NA):tb.rows[idx][col-1]}),
+  XLOOKUP:wrap((a,sh)=>{const key=ev(a[0],sh);if(isErr(key))return key;const look=flat(sh.evalNode(a[1])),ret=flat(sh.evalNode(a[2]));const i=look.findIndex(v=>v!==null&&cmp(v,key)===0);
+    if(i<0)return a[3]&&a[3].t!=="blank"?ev(a[3],sh):new XErr(ERR.NA);return ret[i]??new XErr(ERR.VAL)}),
+  MATCH:wrap((a,sh)=>{const key=ev(a[0],sh),look=flat(sh.evalNode(a[1]));const i=look.findIndex(v=>v!==null&&cmp(v,key)===0);return i<0?new XErr(ERR.NA):i+1}),
+  INDEX:wrap((a,sh)=>{const tb=sh.evalNode(a[0]);const r=num(ev(a[1],sh),sh.mode),c=a[2]?num(ev(a[2],sh),sh.mode):1;const rows=tb&&tb.t==="arr"?tb.rows:[[tb]];
+    if(rows.length===1&&!a[2]){const v=rows[0][r-1];return v===undefined?new XErr(ERR.REF):v}const v=(rows[r-1]||[])[c-1];return v===undefined?new XErr(ERR.REF):v}),
+  LEN:wrap((a,sh)=>txt(ev(a[0],sh),sh.mode).length),
+  LEFT:wrap((a,sh)=>txt(ev(a[0],sh),sh.mode).slice(0,a[1]?num(ev(a[1],sh),sh.mode):1)),
+  RIGHT:wrap((a,sh)=>{const s=txt(ev(a[0],sh),sh.mode),n=a[1]?num(ev(a[1],sh),sh.mode):1;return n?s.slice(-n):""}),
+  MID:wrap((a,sh)=>{const s=txt(ev(a[0],sh),sh.mode);const st=num(ev(a[1],sh),sh.mode),n=num(ev(a[2],sh),sh.mode);return s.substr(st-1,n)}),
+  UPPER:wrap((a,sh)=>txt(ev(a[0],sh),sh.mode).toUpperCase()),
+  LOWER:wrap((a,sh)=>txt(ev(a[0],sh),sh.mode).toLowerCase()),
+  PROPER:wrap((a,sh)=>txt(ev(a[0],sh),sh.mode).toLowerCase().replace(/(^|[^a-z])([a-z])/g,(m,p,c)=>p+c.toUpperCase())),
+  TRIM:wrap((a,sh)=>txt(ev(a[0],sh),sh.mode).trim().replace(/\s+/g," ")),
+  CONCAT:wrap((a,sh)=>a.map(x=>flat(sh.evalNode(x)).map(v=>txt(v,sh.mode)).join("")).join("")),
+};
+FN.CONCATENATE=FN.CONCAT;
+
+
+
+/* ---------- data lembar kerja ---------- */
+const BASE={
+belanja:{cols:7,rows:8,cells:{A1:"Barang",B1:"Harga",C1:"Jumlah",D1:"Subtotal",E1:"Diskon",F1:"Total",G1:"Diskon",
+ A2:"Kertas HVS (rim)",B2:"52000",C2:"3",A3:"Tinta printer",B3:"85000",C3:"2",A4:"Map plastik",B4:"4500",C4:"10",A5:"Pulpen (lusin)",B5:"30000",C5:"2",A6:"Stapler",B6:"27500",C6:"1",G2:"10%"},
+ hdr:[1],fmt:{B:"rp",D:"rp",E:"rp",F:"rp",G2:"pct"},inp:["G2"],w:{A:170}},
+kali:{cols:6,rows:6,cells:{A1:"×",B1:"1",C1:"2",D1:"3",E1:"4",F1:"5",A2:"1",A3:"2",A4:"3",A5:"4",A6:"5"},hdr:[1],hdc:["A"],fmt:{}},
+nilai:{cols:4,rows:15,cells:{A1:"Nama peserta",B1:"Pre-test",C1:"Post-test",D1:"Kenaikan",A2:"Ani",B2:"60",C2:"85",A3:"Budi",B3:"55",C3:"70",A4:"Citra",B4:"72",C4:"90",A5:"Dedi",B5:"48",A6:"Eka",B6:"80",C6:"88",A7:"Fajar",B7:"65",C7:"-",A8:"Gita",B8:"70",C8:"82",A9:"Hana",B9:"58",C9:"'76",
+ A11:"Jumlah",A12:"Rata-rata",A13:"Tertinggi",A14:"Terendah",A15:"Jumlah nilai"},hdr:[1],hdc11:true,fmt:{},w:{A:150}},
+jual:{cols:10,rows:12,cells:{A1:"Kode",B1:"Sales",C1:"Wilayah",D1:"Penjualan",E1:"Status",F1:"Bonus",G1:"Nama produk",H1:"Target",I1:"100",
+ A2:"P01",B2:"Rina",C2:"Barat",D2:"120",A3:"P03",B3:"Yoga",C3:"Timur",D3:"85",A4:"P02",B4:"Sari",C4:"Barat",D4:"140",A5:"P05",B5:"Dimas",C5:"Utara",D5:"60",
+ A6:"P04",B6:"Lina",C6:"Timur",D6:"95",A7:"P02",B7:"Bayu",C7:"Barat",D7:"150",A8:"P03",B8:"Nina",C8:"Utara",D8:"70",A9:"P01",B9:"Arif",C9:"Timur",D9:"110",
+ H4:"Kode",I4:"Nama produk",J4:"Harga",H5:"P01",I5:"Buku tulis",J5:"6000",H6:"P02",I6:"Map plastik",J6:"4500",H7:"P05",I7:"Kalkulator",J7:"85000",H8:"P03",I8:"Pena gel",J8:"3000",H9:"P04",I9:"Spidol",J9:"9000",
+ A11:"Wilayah",B11:"Penjualan",A12:"Barat"},hdr:[1],hdcells:["H1","H4","I4","J4","A11","B11"],fmt:{D:"jt",I1:"jt",J5:"rp",J6:"rp",J7:"rp",J8:"rp",J9:"rp",B12:"jt"},inp:["I1"],w:{A:64,B:84,G:130,I:120}}};
+
+const fillDown=(f,to)=>{const o={};const m=/^([A-Z])(\d+)$/.exec(f.cell);for(let r=+m[2];r<=to;r++)o[m[1]+r]=SH0.shift(f.raw,r-m[2],0);return o};
+const SH0=new Sheet("id");
+const val=(sh,a)=>sh.value(a);
+const raw=(sh,a)=>sh.raw(a);
+const rx=(sh,a,re)=>re.test(raw(sh,a).replace(/\s/g,"").toUpperCase());
+const near=(x,y)=>typeof x==="number"&&Math.abs(x-y)<1e-6;
+const okIf=(c,msg)=>c?{ok:true}:{ok:false,msg};
+const belanjaD=fillDown({cell:"D2",raw:"=B2*C2"},6);
+const belanjaE=fillDown({cell:"E2",raw:"=D2*$G$2"},6);
+
+const LESSONS={
+1:{title:"Sel, Rumus, dan Referensi",min:20,lvl:"Dasar",
+lede:"Rumus membuat Excel menghitung ulang sendiri setiap kali datanya berubah. Kuncinya ada pada cara rumus menunjuk sel lain.",
+learn:["Alamat sel dan cara rumus menunjuknya","Operator dan urutan hitung","Isi ke bawah: referensi relatif","Tanda $: referensi absolut","Referensi campuran untuk tabel"],
+cheat:[["=B2*C2","Kalikan isi sel B2 dengan C2"],["+ − * / ^","Tambah, kurang, kali, bagi, pangkat"],["( )","Ubah urutan hitung"],["B2","Relatif: ikut bergeser saat disalin"],["$G$2","Absolut: tetap saat disalin (tekan F4 di Excel)"],["$A2 / B$1","Campuran: kunci kolom saja atau baris saja"],["Ctrl+D / Ctrl+R","Isi ke bawah / ke kanan"],["Ctrl+`","Tampilkan semua rumus"]],
+steps:[
+{s:"Masalah",t:"Total yang diam-diam salah",base:"belanja",set:{B3:"90000",D2:"156000",D3:"170000",D4:"45000",D5:"60000",D6:"27500"},sel:"D3",
+body:"<p>Ini daftar belanja kantor bulan ini. Subtotal di kolom D diketik dengan kalkulator. Kemarin harga tinta naik menjadi Rp90.000, dan harganya sudah diganti di B3.</p><p>Tapi subtotalnya tetap Rp170.000. Angka yang diketik tidak tahu bahwa harganya berubah.</p>",
+task:{h:"Coba",q:"Klik sel <code>D3</code>, ketik <code>=B3*C3</code> di kotak rumus, lalu tekan Enter.",check:sh=>okIf(near(val(sh,"D3"),180000)&&rx(sh,"D3",/B3/)&&rx(sh,"D3",/C3/),"D3 harus berisi rumus yang menunjuk B3 dan C3."),ok:"Benar. Sekarang ubah B3 menjadi 95000 dan lihat D3 ikut berubah."},
+key:"Angka yang diketik adalah catatan mati. Rumus adalah hubungan yang hidup."},
+{s:"Konsep",t:"Alamat sel dan menunjuk",base:"belanja",sel:"D2",
+body:"<p>Setiap sel punya alamat: huruf kolom lalu nomor baris. <b>B2</b> berarti kolom B baris 2. Alamat sel yang sedang dipilih tampil di kotak nama, di kiri kotak rumus.</p><p>Rumus selalu diawali tanda <code>=</code>. Saat menulis rumus, kamu bisa mengetik alamatnya atau <b>mengklik selnya</b>. Coba: ketik <code>=</code>, klik B2, ketik <code>*</code>, klik C2, lalu tekan Enter. Sel yang dirujuk diberi garis berwarna.</p>",
+task:{h:"Tantangan",q:"Isi <code>D2</code> dengan rumus subtotal: harga × jumlah.",check:sh=>okIf(near(val(sh,"D2"),156000)&&rx(sh,"D2",/^=/),"Hasilnya harus Rp156.000 dan diawali tanda =."),ok:"Benar: 52.000 × 3 = 156.000."},
+key:"Tanpa tanda =, Excel menganggapnya teks biasa, bukan rumus."},
+{s:"Konsep",t:"Urutan hitung",base:"belanja",set:{A8:"Coba di sini:",B8:"=2+3*4"},sel:"B8",
+body:"<p>Excel menghitung dengan urutan yang sama seperti matematika: <b>pangkat</b> dulu, lalu <b>kali dan bagi</b>, lalu <b>tambah dan kurang</b>. Karena itu <code>=2+3*4</code> hasilnya 14, bukan 20.</p><p>Gunakan tanda kurung untuk mengubah urutannya. Ini sering terjadi pada rumus diskon atau rata-rata, misalnya <code>=(B2+B3)/2</code>.</p>",
+task:{h:"Tantangan",q:"Ubah rumus di <code>B8</code> agar hasilnya <b>20</b>, tetap memakai angka 2, 3, dan 4.",check:sh=>okIf(near(val(sh,"B8"),20)&&rx(sh,"B8",/\(/)&&rx(sh,"B8",/2/)&&rx(sh,"B8",/3/)&&rx(sh,"B8",/4/),"Petunjuk: kurung bagian yang harus dihitung lebih dulu."),ok:"Benar: (2+3)×4 = 20."},
+key:"Kalau ragu, pakai tanda kurung. Kurung tambahan tidak pernah salah."},
+{s:"Konsep",t:"Isi ke bawah: referensi relatif",base:"belanja",set:{D2:"=B2*C2"},sel:"D2",fill:{down:6},
+body:"<p>Menulis rumus satu per satu untuk 100 baris tentu melelahkan. Pilih <code>D2</code>, lalu tekan <b>Isi ke bawah</b> (di Excel: tarik kotak kecil di pojok sel, atau Ctrl+D).</p><p>Nyalakan <b>Tampilkan rumus</b>. Rumus di D3 berubah menjadi <code>=B3*C3</code>, di D4 menjadi <code>=B4*C4</code>. Alamat yang tidak diberi tanda $ disebut <b>referensi relatif</b>: ia bergeser mengikuti arah penyalinan.</p>",
+task:{h:"Tantangan",q:"Salin rumus <code>D2</code> sampai <code>D6</code> dengan Isi ke bawah.",check:sh=>okIf(near(val(sh,"D6"),27500)&&rx(sh,"D6",/B6\*C6|C6\*B6/),"D6 harus berisi =B6*C6."),ok:"Benar. Satu rumus, lima baris."},
+key:"Referensi relatif berarti \"sel yang posisinya sekian langkah dari sini\", bukan alamat tetap."},
+{s:"Kasus",t:"Diskon yang hilang",base:"belanja",set:{...belanjaD,...fillDown({cell:"E2",raw:"=D2*G2"},6)},sel:"E2",fill:{down:6},
+body:"<p>Diskon 10% ada di sel <code>G2</code>. Seseorang menulis <code>=D2*G2</code> di E2 lalu mengisinya ke bawah. E2 benar, tapi E3 sampai E6 bernilai 0.</p><p>Nyalakan Tampilkan rumus: di E3 rumusnya menjadi <code>=D3*G3</code>. G3 kosong. Rumus ikut bergeser, padahal diskonnya hanya ada di satu sel.</p><p>Kunci alamatnya dengan tanda dolar: <code>$G$2</code>. Di Excel, letakkan kursor di alamat itu lalu tekan <b>F4</b>.</p>",
+task:{h:"Tantangan",q:"Perbaiki <code>E2</code> memakai <code>$G$2</code>, lalu isi ke bawah sampai E6.",check:sh=>okIf(near(val(sh,"E6"),2750)&&rx(sh,"E3",/\$G\$2/),"E3 sampai E6 harus merujuk $G$2. Isi ulang ke bawah setelah memperbaiki E2."),ok:"Benar. Semua diskon kini merujuk satu sel yang sama."},
+key:"Pakai $ untuk sel yang berisi \"pengaturan\": tarif, kurs, target, persentase."},
+{s:"Konsep",t:"Satu sel mengubah semuanya",base:"belanja",set:{...belanjaD,...belanjaE,...fillDown({cell:"F2",raw:"=D2-E2"},6)},sel:"G2",
+body:"<p>Karena semua diskon merujuk <code>$G$2</code>, kebijakan baru cukup diubah di satu tempat. Sel seperti ini diberi warna kuning sebagai tanda \"boleh diubah\".</p><p>Di lembar kerja kantor, kumpulkan semua angka asumsi seperti tarif, target, dan kurs di satu area, terpisah dari rumus.</p>",
+task:{h:"Tantangan",q:"Diskon naik menjadi 15%. Ubah <code>G2</code> lalu perhatikan kolom E dan F.",check:sh=>okIf(near(val(sh,"G2"),.15),"Ketik 15% di G2."),ok:"Benar. Lima total berubah sekaligus tanpa menyentuh rumusnya."},
+key:"Pisahkan input dari rumus. Orang lain cukup mengubah sel kuning, rumusnya tetap aman."},
+{s:"Konsep",t:"Referensi campuran: tabel perkalian",base:"kali",sel:"B2",fill:{down:6,right:"F"},
+body:"<p>Untuk tabel, kadang yang dikunci cukup <b>kolomnya saja</b> atau <b>barisnya saja</b>:</p><ul><li><code>$A2</code>: kolom A dikunci, baris boleh bergeser.</li><li><code>B$1</code>: baris 1 dikunci, kolom boleh bergeser.</li></ul><p>Satu rumus <code>=$A2*B$1</code> di B2, lalu diisi ke kanan dan ke bawah, menghasilkan seluruh tabel perkalian.</p>",
+task:{h:"Tantangan",q:"Tulis rumus di <code>B2</code>, lalu isi ke bawah dan ke kanan sampai <code>F6</code>.",check:sh=>okIf(near(val(sh,"F6"),25)&&near(val(sh,"C4"),6)&&rx(sh,"D5",/\$A5/)&&rx(sh,"D5",/D\$1/),"F6 harus 25 dan C4 harus 6. Petunjuk: =$A2*B$1."),ok:"Benar. 25 sel terisi dari satu rumus."},
+key:"Tekan F4 berulang kali di Excel untuk berpindah: $A$1 → A$1 → $A1 → A1."},
+{s:"Rekap",t:"Tiga jenis referensi",base:"belanja",set:{...belanjaD,...belanjaE,...fillDown({cell:"F2",raw:"=D2-E2"},6)},sel:"E3",showF:true,
+body:"<ul><li>Rumus diawali <code>=</code> dan menunjuk sel lain.</li><li>Urutan hitung: pangkat, kali/bagi, tambah/kurang. Kurung mengubahnya.</li><li><b>Relatif</b> <code>B2</code>: bergeser saat disalin.</li><li><b>Absolut</b> <code>$G$2</code>: tetap.</li><li><b>Campuran</b> <code>$A2</code>, <code>B$1</code>: kunci salah satu.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 1</i>.</p>",
+key:"Sebelum mengisi ke bawah, tanyakan: sel mana yang harus ikut bergeser, dan mana yang harus tetap?"}]},
+
+2:{title:"Fungsi Dasar dan Pesan Error",min:20,lvl:"Dasar",
+lede:"Fungsi seperti SUM dan AVERAGE meringkas puluhan sel dengan satu rumus. Pelajari juga cara membaca pesan error, karena setiap error memberi tahu apa yang salah.",
+learn:["SUM dan range A1:B10","AVERAGE dan beda sel kosong dengan nol","COUNT vs COUNTA","Angka yang tersimpan sebagai teks","ROUND, dan membaca #DIV/0!, #NAME?, #VALUE!"],
+cheat:[["=SUM(B2:B9)","Jumlah semua angka di range"],["=AVERAGE(B2:B9)","Rata-rata angka; sel kosong dan teks diabaikan"],["=MAX(…) / =MIN(…)","Nilai terbesar / terkecil"],["=COUNT(…)","Banyak sel berisi angka"],["=COUNTA(…)","Banyak sel yang tidak kosong"],["=ROUND(x;1)","Bulatkan ke 1 angka desimal"],["=IFERROR(x;\"-\")","Tampilkan \"-\" bila x error"],["#DIV/0!","Dibagi nol atau tidak ada angka"],["#NAME?","Nama fungsi salah ketik, atau pemisah salah"],["#VALUE!","Menghitung dengan teks"]],
+steps:[
+{s:"Masalah",t:"Rumus sepanjang kereta",base:"nilai",set:{B11:"=B2+B3+B4+B5+B6+B7+B8+B9"},sel:"B11",
+body:"<p>Ini nilai pre-test dan post-test 8 peserta pelatihan. Jumlah pre-test di B11 ditulis dengan menjumlahkan sel satu per satu.</p><p>Rumus ini benar, tapi panjang dan rapuh. Bayangkan 200 peserta. Kalau ada baris baru yang disisipkan di tengah, peserta itu tidak ikut terjumlah.</p>",
+task:{h:"Tantangan",q:"Ganti rumus <code>B11</code> dengan <code>=SUM(B2:B9)</code>.",check:sh=>okIf(near(val(sh,"B11"),508)&&rx(sh,"B11",/SUM\(B2:B9\)/),"Tulis =SUM(B2:B9)."),ok:"Benar: 508, dengan rumus yang jauh lebih pendek."},
+key:"B2:B9 berarti \"dari B2 sampai B9\". Tanda titik dua membentuk range."},
+{s:"Konsep",t:"Rata-rata dan sel kosong",base:"nilai",set:{B11:"=SUM(B2:B9)"},sel:"C12",
+body:"<p>Dedi tidak ikut post-test, jadi selnya <b>kosong</b>. Fajar ditulis <code>-</code>. <code>AVERAGE</code> hanya menghitung sel yang berisi angka. Sel kosong dan teks diabaikan.</p><p>Itu berbeda dengan sel berisi <b>0</b>. Kalau sel Dedi diisi 0, rata-ratanya turun drastis, seolah-olah ia mendapat nilai nol. Kosong berarti \"tidak ada data\", nol berarti \"nilainya nol\".</p>",
+task:{h:"Tantangan",q:"Isi <code>C12</code> dengan rata-rata post-test.",check:sh=>okIf(near(val(sh,"C12"),83)&&rx(sh,"C12",/AVERAGE\(C2:C9\)/),"Gunakan =AVERAGE(C2:C9). Hasilnya 83."),ok:"Benar: 83. Lalu coba ketik 0 di C5 dan lihat rata-ratanya. Kembalikan dengan menghapus isi C5."},
+key:"Jangan mengisi 0 untuk data yang tidak ada. Biarkan kosong, atau tulis keterangan di kolom lain."},
+{s:"Konsep",t:"Menghitung banyak data",base:"nilai",set:{B11:"=SUM(B2:B9)",C12:"=AVERAGE(C2:C9)",C13:"=MAX(C2:C9)",C14:"=MIN(C2:C9)"},sel:"C15",
+body:"<p>Dua fungsi yang sering tertukar:</p><ul><li><code>COUNT</code> menghitung sel yang berisi <b>angka</b>.</li><li><code>COUNTA</code> menghitung sel yang <b>tidak kosong</b>, termasuk teks.</li></ul><p>Untuk post-test, COUNTA menghitung tanda <code>-</code> milik Fajar dan nilai Hana. Perhatikan nilai Hana: <b>76 rata kiri</b>, padahal angka lain rata kanan. Itu tanda bahwa isinya teks, bukan angka.</p>",
+task:{h:"Tantangan",q:"Di <code>C15</code>, hitung berapa peserta yang nilai post-test-nya berupa angka.",check:sh=>okIf(near(val(sh,"C15"),5)&&rx(sh,"C15",/COUNT\(/),"Gunakan COUNT. Jawabannya 5, karena nilai Hana tersimpan sebagai teks."),ok:"Benar: 5. Ganti dengan COUNTA dan bandingkan hasilnya (7)."},
+key:"Di Excel, angka rata kanan dan teks rata kiri. Perhatikan perataannya."},
+{s:"Kasus",t:"Angka yang tersimpan sebagai teks",base:"nilai",set:{B11:"=SUM(B2:B9)",C11:"=SUM(C2:C9)",C12:"=AVERAGE(C2:C9)",C15:"=COUNT(C2:C9)"},sel:"C9",
+body:"<p>Nilai Hana disalin dari aplikasi lain dan masuk sebagai <b>teks</b> \"76\". Excel biasanya memberi segitiga hijau kecil di pojok sel. SUM dan AVERAGE melewatinya diam-diam, sehingga jumlah dan rata-ratanya salah tanpa pesan error.</p><p>Penyebab umum: data impor dari sistem lain, angka yang diawali apostrof (<code>'76</code>), atau spasi di depan angka.</p>",
+task:{h:"Tantangan",q:"Perbaiki <code>C9</code> agar menjadi angka 76. Perhatikan jumlah di C11 berubah.",check:sh=>okIf(val(sh,"C9")===76,"Pilih C9 lalu ketik 76 tanpa apostrof."),ok:"Benar. Jumlah post-test naik 76, dan COUNT menjadi 6."},
+key:"Kalau jumlah terasa kurang, cek dengan COUNT: apakah semua sel benar-benar berisi angka?"},
+{s:"Konsep",t:"Membulatkan dengan benar",base:"nilai",set:{C9:"76",B11:"=SUM(B2:B9)",C11:"=SUM(C2:C9)"},sel:"C12",
+body:"<p>Setelah nilai Hana diperbaiki, rata-rata post-test menjadi 81,8333… Mengatur tampilan menjadi 1 desimal hanya mengubah <b>tampilan</b>. Nilai di dalam sel tetap 81,8333, dan nilai itulah yang dipakai rumus lain.</p><p>Kalau hasilnya harus benar-benar dibulatkan, misalnya untuk nilai rapor atau rupiah, gunakan <code>ROUND</code>. Angka setelah titik koma menunjukkan jumlah desimal.</p>",
+task:{h:"Tantangan",q:"Isi <code>C12</code> dengan rata-rata post-test yang dibulatkan ke 1 desimal.",check:sh=>okIf(near(val(sh,"C12"),81.8)&&rx(sh,"C12",/ROUND\(AVERAGE\(C2:C9\)[;,]1\)/),"Bungkus AVERAGE dengan ROUND: =ROUND(AVERAGE(C2:C9);1)."),ok:"Benar: 81,8, dan nilainya memang 81,8, bukan hanya tampilannya."},
+key:"Format sel mengubah tampilan. ROUND mengubah nilai."},
+{s:"Kasus",t:"Membaca pesan error",base:"nilai",set:{C9:"76",...fillDown({cell:"D2",raw:"=C2-B2"},9),B12:"=AVERAGE(B2:B9)",B13:"=MAXX(B2:B9)",B14:"=B11/C15"},sel:"D7",fill:{down:9},
+body:"<p>Error bukan musuh. Setiap kode memberi petunjuk:</p><ul><li><code>#VALUE!</code> di D7: menghitung dengan teks \"-\".</li><li><code>#NAME?</code> di B13: nama fungsi salah ketik (MAXX). Ini juga muncul bila pemisah argumen salah, misalnya memakai koma di Excel berbahasa Indonesia.</li><li><code>#DIV/0!</code> di B14: dibagi sel kosong.</li></ul><p>Lihat juga D5: hasilnya −48, padahal Dedi tidak ikut post-test. Sel kosong dihitung sebagai 0. Ini lebih berbahaya daripada error, karena tidak terlihat salah.</p>",
+task:{h:"Tantangan",q:"Ubah <code>D2</code> menjadi <code>=IFERROR(C2-B2;\"-\")</code>, lalu isi ke bawah sampai D9.",check:sh=>okIf(val(sh,"D7")==="-"&&near(val(sh,"D2"),25)&&rx(sh,"D9",/IFERROR/),"D7 harus menampilkan \"-\" dan D2 tetap 25."),ok:"Benar. Error di D7 diganti tanda \"-\". Tapi ingat D5: IFERROR tidak menolong sel kosong."},
+key:"Perbaiki penyebab error bila bisa. IFERROR hanya untuk kasus yang memang diharapkan, dan jangan dipakai untuk menyembunyikan semua masalah."},
+{s:"Rekap",t:"Fungsi ringkasan",base:"nilai",set:{C9:"76",B11:"=SUM(B2:B9)",C11:"=SUM(C2:C9)",B12:"=ROUND(AVERAGE(B2:B9);1)",C12:"=ROUND(AVERAGE(C2:C9);1)",B13:"=MAX(B2:B9)",C13:"=MAX(C2:C9)",B14:"=MIN(B2:B9)",C14:"=MIN(C2:C9)",B15:"=COUNT(B2:B9)",C15:"=COUNT(C2:C9)"},sel:"C12",
+body:"<ul><li><code>SUM</code>, <code>AVERAGE</code>, <code>MAX</code>, <code>MIN</code> dengan range <code>B2:B9</code>.</li><li><code>COUNT</code> untuk angka, <code>COUNTA</code> untuk sel tidak kosong.</li><li>Kosong ≠ nol. Angka teks tidak ikut dijumlah.</li><li><code>ROUND</code> mengubah nilai, format hanya mengubah tampilan.</li><li>Baca kode error: #VALUE!, #NAME?, #DIV/0!.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 2</i>.</p>",
+key:"Setelah menulis rumus ringkasan, cek dengan COUNT: apakah jumlah datanya sesuai harapan?"}]},
+
+3:{title:"Logika dan Pencarian Data",min:25,lvl:"Menengah",
+lede:"IF membuat Excel mengambil keputusan, COUNTIF dan SUMIF meringkas berdasarkan syarat, dan VLOOKUP atau XLOOKUP mengambil data dari tabel lain.",
+learn:["IF dengan teks dan angka","IF bertingkat dan IFS","COUNTIF dan SUMIF","VLOOKUP dengan FALSE","#N/A, IFERROR, dan XLOOKUP"],
+cheat:[["=IF(D2>=$I$1;\"Tercapai\";\"Belum\")","Jika syarat benar → nilai 1, jika salah → nilai 2"],["=IFS(s1;h1;s2;h2;…)","Beberapa syarat berurutan (Excel 2019+)"],["=AND(…) / =OR(…)","Semua benar / salah satu benar"],["=COUNTIF(C2:C9;\"Barat\")","Hitung sel yang memenuhi syarat"],["=SUMIF(C2:C9;\"Barat\";D2:D9)","Jumlahkan D bila C memenuhi syarat"],["\">=100\"","Syarat perbandingan ditulis dalam tanda kutip"],["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","Cari A2 di kolom pertama tabel, ambil kolom ke-2, harus persis"],["=XLOOKUP(A2;H5:H9;I5:I9;\"Tidak ada\")","Cari dan ambil, dengan pesan bila tidak ketemu (Excel 2021/365)"]],
+steps:[
+{s:"Masalah",t:"Menandai satu per satu",base:"jual",sel:"E2",
+body:"<p>Ini data penjualan 8 sales (dalam juta rupiah). Targetnya 100 juta, tercatat di sel kuning <code>I1</code>. Setiap bulan, admin mengetik \"Tercapai\" atau \"Belum\" satu per satu di kolom E.</p><p>Selain lama, ada risiko salah lihat. Kalau targetnya berubah, semua harus diperiksa ulang.</p>",key:"Kalau sebuah keputusan bisa dijelaskan sebagai aturan, Excel bisa membuatnya."},
+{s:"Konsep",t:"IF: jika … maka … selain itu",base:"jual",sel:"E2",fill:{down:9},
+body:"<p><code>IF</code> punya tiga bagian: <b>syarat</b>, <b>hasil jika benar</b>, <b>hasil jika salah</b>.</p><p><code>=IF(D2&gt;=$I$1;\"Tercapai\";\"Belum\")</code></p><p>Teks ditulis di antara tanda kutip. Target dikunci dengan <code>$</code> karena rumusnya akan diisi ke bawah. Di Excel berbahasa Indonesia, pemisah argumen adalah titik koma; di Excel berbahasa Inggris, koma. Ganti pengaturan pemisah di atas lembar kerja bila perlu.</p>",
+task:{h:"Tantangan",q:"Isi <code>E2</code> dengan IF di atas, lalu isi ke bawah sampai E9.",check:sh=>okIf(val(sh,"E2")==="Tercapai"&&val(sh,"E3")==="Belum"&&val(sh,"E9")==="Tercapai"&&rx(sh,"E9",/\$I\$1/),"E3 harus \"Belum\" dan E9 \"Tercapai\", dengan target dikunci $I$1."),ok:"Benar. Coba ubah target di I1 menjadi 90 dan lihat statusnya berubah."},
+key:"Syarat di IF selalu menghasilkan BENAR atau SALAH: >=, <=, >, <, = dan <> (tidak sama dengan)."},
+{s:"Konsep",t:"Lebih dari dua kemungkinan",base:"jual",set:fillDown({cell:"E2",raw:'=IF(D2>=$I$1;"Tercapai";"Belum")'},9),sel:"F2",fill:{down:9},
+body:"<p>Bonus punya tiga tingkat: penjualan ≥ 140 juta \"Besar\", ≥ 100 juta \"Sedang\", di bawahnya \"-\".</p><p>Caranya dengan <b>IF bertingkat</b>, yaitu IF di dalam IF:</p><p><code>=IF(D2&gt;=140;\"Besar\";IF(D2&gt;=100;\"Sedang\";\"-\"))</code></p><p>Atau dengan <code>IFS</code> (Excel 2019 ke atas), yang lebih mudah dibaca: <code>=IFS(D2&gt;=140;\"Besar\";D2&gt;=100;\"Sedang\";TRUE;\"-\")</code>. Urutan syaratnya penting: periksa yang terbesar lebih dulu.</p>",
+task:{h:"Tantangan",q:"Isi <code>F2</code> dengan rumus bonus, lalu isi ke bawah sampai F9.",check:sh=>okIf(val(sh,"F2")==="Sedang"&&val(sh,"F4")==="Besar"&&val(sh,"F7")==="Besar"&&val(sh,"F5")==="-"&&val(sh,"F9")==="Sedang","F4 dan F7 harus \"Besar\", F2 dan F9 \"Sedang\", F5 \"-\"."),ok:"Benar. Coba tukar urutan syaratnya (≥100 dulu) dan lihat apa yang terjadi pada F4."},
+key:"Pada IF bertingkat, syarat pertama yang benar langsung menang. Urutkan dari yang paling ketat."},
+{s:"Konsep",t:"COUNTIF dan SUMIF",base:"jual",set:fillDown({cell:"E2",raw:'=IF(D2>=$I$1;"Tercapai";"Belum")'},9),sel:"B12",
+body:"<p>Untuk meringkas berdasarkan syarat:</p><ul><li><code>=COUNTIF(E2:E9;\"Tercapai\")</code>: berapa sales yang tercapai.</li><li><code>=SUMIF(C2:C9;A12;D2:D9)</code>: jumlah penjualan yang wilayahnya sama dengan isi A12.</li></ul><p>Syarat bisa berupa teks, sel, atau perbandingan dalam tanda kutip, misalnya <code>\"&gt;=100\"</code>. Huruf besar-kecil tidak dibedakan.</p>",
+task:{h:"Tantangan",q:"Isi <code>B12</code> dengan total penjualan wilayah Barat memakai SUMIF dan sel <code>A12</code>.",check:sh=>okIf(near(val(sh,"B12"),410)&&rx(sh,"B12",/SUMIF\(/)&&rx(sh,"B12",/A12/),"Gunakan =SUMIF(C2:C9;A12;D2:D9). Hasilnya 410."),ok:"Benar: 410 juta. Ketik Timur di A12 dan totalnya berubah sendiri."},
+key:"Merujuk sel syarat (A12) lebih baik daripada mengetik \"Barat\" di rumus: cukup ganti A12 untuk wilayah lain."},
+{s:"Konsep",t:"VLOOKUP: mengambil dari tabel lain",base:"jual",sel:"G2",fill:{down:9},
+body:"<p>Kolom A hanya berisi kode produk. Nama produknya ada di tabel <code>H5:J9</code>. <code>VLOOKUP</code> mencari kode di <b>kolom pertama</b> tabel, lalu mengambil isi kolom ke-sekian di baris yang sama:</p><p><code>=VLOOKUP(A2;$H$5:$J$9;2;FALSE)</code></p><ul><li><b>A2</b>: yang dicari.</li><li><b>$H$5:$J$9</b>: tabelnya, dikunci.</li><li><b>2</b>: ambil kolom ke-2 tabel (Nama produk).</li><li><b>FALSE</b>: harus sama persis.</li></ul>",
+task:{h:"Tantangan",q:"Isi <code>G2</code> dengan VLOOKUP di atas, lalu isi ke bawah sampai G9.",check:sh=>okIf(val(sh,"G2")==="Buku tulis"&&val(sh,"G3")==="Pena gel"&&val(sh,"G5")==="Kalkulator"&&rx(sh,"G9",/\$H\$5:\$J\$9/),"G3 harus \"Pena gel\" dan G5 \"Kalkulator\". Pastikan tabelnya dikunci $H$5:$J$9."),ok:"Benar. Ubah angka 2 menjadi 3 untuk mengambil harganya."},
+key:"VLOOKUP hanya mencari di kolom paling kiri tabel, dan mengambil ke kanan."},
+{s:"Kasus",t:"Lupa menulis FALSE",base:"jual",set:fillDown({cell:"G2",raw:"=VLOOKUP(A2;$H$5:$J$9;2)"},9),sel:"G3",fill:{down:9},
+body:"<p>Rumus di kolom G lupa ditambah <code>FALSE</code>. Tidak ada error sama sekali. Tapi lihat: kode <b>P03</b> menghasilkan \"Map plastik\", padahal seharusnya \"Pena gel\".</p><p>Tanpa FALSE, VLOOKUP memakai <b>pencarian perkiraan</b> yang menganggap tabelnya sudah urut. Tabel produk ini hampir urut, tapi P05 disisipkan di tengah. Hasilnya beberapa nama salah, diam-diam.</p>",
+task:{h:"Tantangan",q:"Tambahkan <code>FALSE</code> (atau 0) di <code>G2</code>, lalu isi ke bawah lagi.",check:sh=>okIf(val(sh,"G3")==="Pena gel"&&val(sh,"G6")==="Spidol"&&val(sh,"G8")==="Pena gel","G3 dan G8 harus \"Pena gel\", G6 \"Spidol\"."),ok:"Benar. Semua nama kini cocok dengan kodenya."},
+key:"Untuk mencari kode, nama, atau NIK, selalu tulis FALSE di argumen terakhir VLOOKUP."},
+{s:"Kasus",t:"Kode yang tidak ada: #N/A",base:"jual",set:{A8:"P07",...fillDown({cell:"G2",raw:"=VLOOKUP(A2;$H$5:$J$9;2;FALSE)"},9)},sel:"G8",fill:{down:9},
+body:"<p>Ada penjualan dengan kode baru <b>P07</b> yang belum dimasukkan ke tabel produk. VLOOKUP menampilkan <code>#N/A</code>, artinya \"tidak ditemukan\".</p><p>Dua cara menampilkannya dengan rapi:</p><ul><li><code>=IFERROR(VLOOKUP(A2;$H$5:$J$9;2;FALSE);\"Tidak ada\")</code></li><li><code>=XLOOKUP(A2;$H$5:$H$9;$I$5:$I$9;\"Tidak ada\")</code>, di Excel 2021 dan Microsoft 365. XLOOKUP tidak butuh nomor kolom dan sudah mencari persis secara bawaan.</li></ul>",
+task:{h:"Tantangan",q:"Ubah <code>G2</code> agar kode yang tidak ada menampilkan teks \"Tidak ada\", lalu isi ke bawah.",check:sh=>okIf(val(sh,"G8")==="Tidak ada"&&val(sh,"G2")==="Buku tulis","G8 harus \"Tidak ada\" dan G2 tetap \"Buku tulis\"."),ok:"Benar. Laporan tetap rapi, dan kode P07 terlihat jelas perlu ditambahkan ke tabel."},
+key:"#N/A adalah informasi: ada data yang belum lengkap. Tampilkan dengan jelas, jangan disembunyikan menjadi kosong."},
+{s:"Rekap",t:"Logika dan pencarian",base:"jual",set:{...fillDown({cell:"E2",raw:'=IF(D2>=$I$1;"Tercapai";"Belum")'},9),...fillDown({cell:"F2",raw:'=IF(D2>=140;"Besar";IF(D2>=100;"Sedang";"-"))'},9),...fillDown({cell:"G2",raw:'=IFERROR(VLOOKUP(A2;$H$5:$J$9;2;FALSE);"Tidak ada")'},9),B12:"=SUMIF(C2:C9;A12;D2:D9)"},sel:"G2",
+body:"<ul><li><code>IF(syarat;benar;salah)</code>; teks dalam tanda kutip.</li><li>IF bertingkat atau <code>IFS</code>: urutkan syarat dari yang paling ketat.</li><li><code>COUNTIF</code>, <code>SUMIF</code>: syarat dari sel atau teks seperti <code>\"&gt;=100\"</code>.</li><li><code>VLOOKUP(…;FALSE)</code>: tabel dikunci, selalu FALSE.</li><li><code>#N/A</code> → <code>IFERROR</code> atau <code>XLOOKUP</code> dengan pesan.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 3</i>.</p>",
+key:"Rumus yang baik bisa dibaca orang lain: rujuk sel pengaturan, kunci tabel, dan beri pesan yang jelas untuk data yang tidak ditemukan."}]}};
+
+const CUR=[["Dasar",[[1],[2],[3]]],["Lanjutan",[[4,"Teks dan Tanggal","LEFT, MID, TEXT, TODAY, DATEDIF, NETWORKDAYS."],[5,"Mengelola Data","Sort, Filter, Tabel, Validasi Data, Hapus Duplikat."],[6,"PivotTable","Meringkas ribuan baris dalam hitungan detik."],[7,"Grafik","Memilih jenis grafik yang tepat untuk pesan yang tepat."],[8,"Format Bersyarat dan Dashboard","Menyorot yang penting dan merangkai laporan satu halaman."]]]];
+const META={};CUR.forEach(([g,ls])=>ls.forEach(l=>{META[l[0]]={g,title:LESSONS[l[0]]?.title||l[1],desc:l[2],ready:!!LESSONS[l[0]]}}));
+
+/* ---------- state ---------- */
+let done={},solved={};try{done=JSON.parse(localStorage.getItem("kelas-excel-selesai")||"{}");solved=JSON.parse(localStorage.getItem("kelas-excel-tantangan")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("kelas-excel-selesai",JSON.stringify(done));localStorage.setItem("kelas-excel-tantangan",JSON.stringify(solved))}catch(e){}};
+let MODE="id";try{MODE=localStorage.getItem("kelas-excel-pemisah")||"id"}catch(e){}
+const $=s=>document.querySelector(s);
+let ses=1,L=null,si=0,sh=null,base=null,sel="A1",showF=false,editing=false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const disp=f=>MODE==="en"?SH0.convert(f,"id","en"):f;   /* rumus di data ditulis dengan pemisah ; */
+
+function renderSide(){$("#side").innerHTML=CUR.map(([g,ls])=>`<div class="grp"><h3>${g}</h3>${ls.map(([n])=>{const m=META[n];return`<a href="#sesi-${n}" class="${n===ses?"on":""}"><b>${n}</b>${m.title}<small>${m.ready?(done[n]?"✓":LESSONS[n].min+" mnt"):"segera"}</small></a>`}).join("")}</div>`).join("");
+$("#prog").textContent=Object.keys(done).length+" dari "+Object.keys(LESSONS).length+" sesi selesai"}
+
+function fmtVal(v,f){const loc=MODE==="en"?"en-US":"id-ID";
+ if(v===null||v===undefined||v==="")return"";if(isErr(v))return v.code;if(typeof v==="boolean")return v?"TRUE":"FALSE";if(typeof v==="string")return v;
+ if(f==="rp")return"Rp"+v.toLocaleString(loc,{maximumFractionDigits:0});
+ if(f==="pct")return(v*100).toLocaleString(loc,{maximumFractionDigits:2})+"%";
+ if(f==="jt")return v.toLocaleString(loc,{maximumFractionDigits:2});
+ return(+v.toPrecision(10)).toLocaleString(loc,{maximumFractionDigits:6})}
+const fmtOf=a=>{const m=/^([A-Z]+)/.exec(a)[1];return base.fmt[a]||base.fmt[m]||null};
+
+function loadStep(){const st=L.steps[si];base=BASE[st.base];sh=new Sheet(MODE);
+ const all=Object.assign({},base.cells,st.set||{});for(const[k,v]of Object.entries(all))sh.set(k,disp(v));
+ sel=st.sel||"A1";showF=!!st.showF;renderSheet();renderTask()}
+
+function renderSheet(){const st=L.steps[si];const refs=[];sh.refsOf(sel).forEach((t,i)=>{const c1=Math.min(t.c1,t.range?t.c2:t.c1),c2=Math.max(t.c1,t.range?t.c2:t.c1),r1=Math.min(t.r1,t.range?t.r2:t.r1),r2=Math.max(t.r1,t.range?t.r2:t.r1);refs.push({c1,c2,r1,r2,k:i%4})});
+ const sp=parseAddr(sel);let h=`<table class="g" role="grid" aria-label="Lembar kerja"><thead><tr><th class="rh"></th>`;
+ for(let c=1;c<=base.cols;c++){const n=colName(c),w=(base.w||{})[n]||100;h+=`<th class="${c===sp.c?"hl":""}" style="min-width:${w}px">${n}</th>`}h+=`</tr></thead><tbody>`;
+ for(let r=1;r<=base.rows;r++){h+=`<tr><td class="rh ${r===sp.r?"hl":""}">${r}</td>`;
+  for(let c=1;c<=base.cols;c++){const a=addr(c,r),rw=sh.raw(a);const v=sh.value(a);const cls=["c"];
+   if(showF&&rw.startsWith("="))cls.push("f");else if(isErr(v))cls.push("e");else if(typeof v==="number")cls.push("n");else if(typeof v==="boolean")cls.push("b");
+   if((base.hdr||[]).includes(r)||(base.hdc||[]).includes(colName(c))||(base.hdcells||[]).includes(a)||(base.hdc11&&c===1&&r>=11))cls.push("hd");
+   if((base.inp||[]).includes(a))cls.push("in");
+   if(a===sel)cls.push("s");const rf=refs.find(x=>c>=x.c1&&c<=x.c2&&r>=x.r1&&r<=x.r2);if(rf&&a!==sel)cls.push("r"+rf.k);
+   const text=showF&&rw.startsWith("=")?rw:fmtVal(v,fmtOf(a));h+=`<td class="${cls.join(" ")}" data-a="${a}" title="${esc(rw)}">${esc(text)}</td>`}
+  h+=`</tr>`}
+ h+=`</tbody></table>`;$("#gw").innerHTML=h;
+ $("#nb").textContent=sel;if(!editing)$("#fb").value=sh.raw(sel);
+ const v=sh.value(sel),hint=sh.hint(sel);$("#stv").innerHTML=sh.raw(sel).startsWith("=")?`Hasil: <span class="v">${esc(fmtVal(v,fmtOf(sel))||"(kosong)")}</span>${hint?` <span class="w">${esc(hint)}</span>`:isErr(v)?` <span class="w">${esc(errText(v.code))}</span>`:""}`:typeof v==="string"&&/^\d+([.,]\d+)?$/.test(v)?`<span class="w">Angka ini tersimpan sebagai teks</span>`:v===null?"Sel kosong":"";
+ const f=st.fill||{};$("#fd").disabled=!f.down;$("#fr").disabled=!f.right;$("#sf").classList.toggle("on",showF)}
+function errText(c){return{"#DIV/0!":"Dibagi nol, atau tidak ada angka untuk dihitung","#NAME?":"Nama fungsi tidak dikenal, atau pemisah argumen salah","#VALUE!":"Ada teks yang ikut dihitung","#REF!":"Rujukan ke sel yang tidak ada","#N/A":"Data yang dicari tidak ditemukan","#NUM!":"Hasil angka tidak valid","#CIRC!":"Rumus merujuk dirinya sendiri (referensi melingkar)"}[c]||""}
+
+function renderTask(){const st=L.steps[si],box=$("#task");if(!st.task){box.style.display="none";return}box.style.display="";
+ const r=st.task.check(sh),k=ses+"-"+si;if(r.ok&&!solved[k]){solved[k]=1;save();renderDots()}
+ box.innerHTML=`<b class="h">${st.task.h}</b>${st.task.q}<div class="res ${r.ok?"ok":"no"}">${r.ok?"✓ "+st.task.ok:"Belum: "+r.msg}</div>${st.task.ok&&!r.ok?`<button id="hint">Tampilkan contoh jawaban</button>`:""}`;
+ const hb=$("#hint");if(hb)hb.onclick=()=>{{const[f,n]=answer(st);hb.outerHTML=`<div class="note">Contoh: <code>${esc(f.startsWith("=")?disp(f):f)}</code>${n?" "+esc(n):""}</div>`}}}
+const ANS={"1-1":["=B2*C2"],"1-2":["=(2+3)*4"],"1-3":["=B2*C2","lalu tekan Isi ke bawah"],"1-4":["=D2*$G$2","lalu tekan Isi ke bawah"],"1-5":["15%"],"1-6":["=$A2*B$1","lalu Isi ke bawah dan Isi ke kanan"],
+"2-1":["=AVERAGE(C2:C9)"],"2-2":["=COUNT(C2:C9)"],"2-3":["76"],"2-4":["=ROUND(AVERAGE(C2:C9);1)"],
+"3-1":['=IF(D2>=$I$1;"Tercapai";"Belum")',"lalu Isi ke bawah"],"3-2":['=IF(D2>=140;"Besar";IF(D2>=100;"Sedang";"-"))',"lalu Isi ke bawah"],"3-3":["=SUMIF(C2:C9;A12;D2:D9)"],"3-4":["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","lalu Isi ke bawah"],"3-5":["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","lalu Isi ke bawah"],"3-6":['=IFERROR(VLOOKUP(A2;$H$5:$J$9;2;FALSE);"Tidak ada")',"lalu Isi ke bawah"]};
+function answer(st){const a=ANS[ses+"-"+si];if(a)return a;const m=st.task.q.match(/<code>(=[^<]+)<\/code>/);return m?[m[1].replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt;/g,"<")]:[""]}
+function commit(text){sh.set(sel,text);flash(sel);renderSheet();renderTask()}
+function flash(a){requestAnimationFrame(()=>{const td=document.querySelector(`td[data-a="${a}"]`);if(td)td.classList.add("flash")})}
+function move(dc,dr){const p=parseAddr(sel);const c=Math.max(1,Math.min(base.cols,p.c+dc)),r=Math.max(1,Math.min(base.rows,p.r+dr));sel=addr(c,r);renderSheet()}
+function fill(dir){const st=L.steps[si],f=st.fill||{};const p=parseAddr(sel),src=sh.raw(sel);if(!src)return;
+ if(dir==="down"&&f.down){for(let r=p.r+1;r<=f.down;r++)sh.set(addr(p.c,r),sh.shift(src,r-p.r,0))}
+ if(dir==="right"&&f.right){const to=colNum(f.right);for(let c=p.c+1;c<=to;c++)sh.set(addr(c,p.r),sh.shift(src,0,c-p.c));
+  if(f.down)for(let c=p.c;c<=to;c++){const s2=sh.raw(addr(c,p.r));for(let r=p.r+1;r<=f.down;r++)sh.set(addr(c,r),sh.shift(s2,r-p.r,0))}}
+ if(dir==="down"&&f.right&&f.down){const to=colNum(f.right);for(let c=p.c+1;c<=to;c++){const s2=sh.raw(addr(c,p.r));if(!s2)continue;for(let r=p.r+1;r<=f.down;r++)sh.set(addr(c,r),sh.shift(s2,r-p.r,0))}}
+ renderSheet();renderTask()}
+
+function renderLesson(){const m=META[ses];
+ $("#main").innerHTML=`<div class="crumb">${m.g} · Sesi ${ses}</div><h1>${L.title}</h1><p class="lede">${L.lede}</p>
+<div class="work"><div class="sheet">
+<div class="bar"><div class="nb" id="nb" aria-label="Kotak nama">A1</div><div class="fxl" aria-hidden="true">fx</div><input id="fb" aria-label="Kotak rumus" autocomplete="off" spellcheck="false"></div>
+<div class="tools"><button id="fd" title="Ctrl+D">Isi ke bawah ↓</button><button id="fr" title="Ctrl+R">Isi ke kanan →</button><button id="sf" title="Ctrl+\`">Tampilkan rumus</button><button id="rs">Ulangi langkah</button>
+<label class="sp" for="mode">Pemisah<select id="mode"><option value="id">; (Excel Indonesia)</option><option value="en">, (Excel Inggris)</option></select></label></div>
+<div class="gwrap" id="gw"></div><div class="status" id="stv"></div></div>
+<section class="panel" aria-live="polite"><div class="ph"><span class="tag" id="tag"></span><span id="cnt"></span></div><h2 id="st"></h2><div class="body" id="bd"></div><div class="task" id="task"></div><div class="key"><b>Ingat</b><span id="ky"></span></div>
+<div class="nav"><button id="bk">← Kembali</button><button class="nx" id="nx"></button></div></section></div>
+<div class="steps" id="dots" role="tablist" aria-label="Langkah"></div>
+<div class="cheat"><h3>Contekan sesi ini</h3><div class="scroll"><table><thead><tr><th>Rumus</th><th>Arti</th></tr></thead><tbody id="ch"></tbody></table></div>
+<p class="note">Cara pakai: klik sel, ketik di kotak rumus, tekan Enter. Saat menulis rumus, klik sel lain untuk memasukkan alamatnya. Panah untuk berpindah sel, Delete untuk menghapus. Data contoh di sini fiktif.</p></div>`;
+ $("#mode").value=MODE;$("#ch").innerHTML=L.cheat.map(([a,b])=>`<tr><td>${esc(disp(a))}</td><td>${esc(b)}</td></tr>`).join("");
+ const gw=$("#gw"),fb=$("#fb");
+ gw.addEventListener("mousedown",e=>{const td=e.target.closest("td[data-a]");if(!td)return;
+  if(editing&&/^=.*[=(;,+\-*/^&<>:]$|^=$/.test(fb.value)){e.preventDefault();fb.value+=td.dataset.a;fb.focus();return}
+  if(editing){commit(fb.value);editing=false}sel=td.dataset.a;renderSheet()});
+ gw.addEventListener("dblclick",e=>{if(e.target.closest("td[data-a]")){editing=true;fb.focus();fb.setSelectionRange(fb.value.length,fb.value.length)}});
+ fb.addEventListener("focus",()=>{editing=true});
+ fb.addEventListener("input",()=>{editing=true});
+ fb.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();editing=false;commit(fb.value);move(0,1);gw.focus()}else if(e.key==="Escape"){editing=false;fb.value=sh.raw(sel);gw.focus()}else if(e.key==="Tab"){e.preventDefault();editing=false;commit(fb.value);move(1,0);gw.focus()}});
+ fb.addEventListener("blur",()=>{setTimeout(()=>{if(editing&&document.activeElement!==fb){editing=false;if(fb.value!==sh.raw(sel))commit(fb.value)}},150)});
+ gw.tabIndex=0;
+ gw.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey){if(e.key==="d"){e.preventDefault();fill("down")}else if(e.key==="r"){e.preventDefault();fill("right")}else if(e.key==="`"){e.preventDefault();showF=!showF;renderSheet()}return}
+  const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(k){e.preventDefault();move(...k);return}
+  if(e.key==="Enter"||e.key==="F2"){e.preventDefault();editing=true;fb.focus();return}
+  if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();commit("");return}
+  if(e.key.length===1&&!e.altKey){e.preventDefault();editing=true;fb.value=e.key;fb.focus()}});
+ $("#fd").onclick=()=>fill("down");$("#fr").onclick=()=>fill("right");$("#sf").onclick=()=>{showF=!showF;renderSheet()};$("#rs").onclick=()=>loadStep();
+ $("#mode").onchange=e=>{const old=MODE;MODE=e.target.value;try{localStorage.setItem("kelas-excel-pemisah",MODE)}catch(x){}
+  const keep={...sh.cells};sh=new Sheet(MODE);for(const[k,v]of Object.entries(keep))sh.set(k,SH0.convert(v,old,MODE));$("#ch").innerHTML=L.cheat.map(([a,b])=>`<tr><td>${esc(disp(a))}</td><td>${esc(b)}</td></tr>`).join("");renderSheet();renderTask();$("#bd").innerHTML=bodyText(L.steps[si].body)};
+ $("#bk").onclick=()=>go(si-1);$("#nx").onclick=()=>si<L.steps.length-1?go(si+1):finish();
+ go(0)}
+const bodyText=b=>MODE==="en"?b.replace(/<code>([^<]*)<\/code>/g,(m,c)=>"<code>"+(c.startsWith("=")?SH0.convert(c.replace(/&gt;/g,">").replace(/&lt;/g,"<").replace(/&quot;/g,'"'),"id","en").replace(/>/g,"&gt;").replace(/</g,"&lt;"):c)+"</code>"):b;
+
+function renderDots(){$("#dots").innerHTML=L.steps.map((x,k)=>`<button role="tab" aria-selected="${k===si}" class="${k===si?"cur":k<si?"done":""} ${solved[ses+"-"+k]?"solved":""}" data-k="${k}"><i>${k+1}</i><small>${x.t}</small></button>`).join("");$("#dots").querySelectorAll("button").forEach(b=>b.onclick=()=>go(+b.dataset.k))}
+function go(i){si=Math.max(0,Math.min(L.steps.length-1,i));const st=L.steps[si];editing=false;
+ $("#tag").textContent=st.s;$("#tag").className="tag t-"+st.s;$("#cnt").textContent=`Langkah ${si+1} dari ${L.steps.length}`;$("#st").textContent=st.t;$("#bd").innerHTML=bodyText(st.body);$("#ky").textContent=st.key;
+ $("#bk").disabled=si===0;const nx=L.steps[si+1];$("#nx").textContent=nx?`Lanjut: ${nx.t} →`:"Selesai ✓";renderDots();loadStep()}
+function finish(){done[ses]=1;save();renderSide();if(LESSONS[ses+1])location.hash="sesi-"+(ses+1);else $("#nx").textContent="Sesi selesai ✓"}
+function renderSoon(){const m=META[ses];$("#main").innerHTML=`<div class="crumb">${m.g} · Sesi ${ses}</div><h1>${m.title}</h1><p class="lede">${m.desc}</p><div class="soon"><h2 style="margin:0 0 6px;font-size:24px">Sesi ini sedang disiapkan</h2><p style="margin:0 0 6px">Sementara itu, buka sesi yang sudah tersedia:</p>${Object.keys(LESSONS).map(k=>`<a href="#sesi-${k}">${k}. ${LESSONS[k].title}</a>`).join("")}</div>`}
+function route(){const m=location.hash.match(/^#sesi-(\d+)$/);ses=m&&META[+m[1]]?+m[1]:1;L=LESSONS[ses]||null;if(L)renderLesson();else renderSoon();renderSide();$("#side").classList.remove("open");window.scrollTo(0,0)}
+addEventListener("hashchange",route);
+$("#menu").onclick=()=>$("#side").classList.toggle("open");
+route();
+}
+</script>
+</body>
+</html>
