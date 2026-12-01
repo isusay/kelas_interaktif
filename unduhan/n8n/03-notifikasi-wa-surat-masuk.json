@@ -1,0 +1,109 @@
+{
+  "name": "Notifikasi WhatsApp surat masuk ke kepala TU",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "def0a138-a228-4604-be7c-85422716db9b",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "",
+        "recipientPhoneNumber": "6281200000001",
+        "template": "surat_masuk_baru|id",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json['Asal surat'] }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.Perihal }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "1d3966d1-464a-4a87-841a-a45d868bb81c",
+      "name": "Kabari kepala TU",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sebelum dipakai\n1. Kredensial Google Sheets di trigger, pilih spreadsheet buku agenda.\n2. Kredensial **WhatsApp API** di node WhatsApp, pilih Sender Phone Number.\n3. Ganti nomor kepala TU (format 62…).\n4. Template `surat_masuk_baru` harus sudah disetujui di WhatsApp Manager, bahasa Indonesian.",
+        "height": 240,
+        "width": 520,
+        "color": 5
+      },
+      "id": "11f92c59-b311-40b2-bead-4fcbae98dfcd",
+      "name": "Catatan e343",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Kabari kepala TU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

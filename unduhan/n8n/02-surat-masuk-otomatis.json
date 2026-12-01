@@ -1,0 +1,293 @@
+{
+  "name": "Surat masuk otomatis (Gmail → Drive → Buku Agenda → balasan)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment OR subject:surat"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "3bc991de-da20-4de2-a262-bc062f04f481",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1c60dda9-1234-4f1f-9a84-c688c9193761",
+              "leftValue": "={{ !!$binary.attachment_0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "fda2fb4b-fd12-47c9-a010-1bef731c9438",
+      "name": "Ada lampiran?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "attachment_0",
+        "name": "={{ $now.toFormat('yyyy-MM-dd') }}_SM_{{ $('Gmail Trigger').item.json.subject.replaceAll(' ', '-') }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "root",
+          "mode": "list",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "a50140a4-686e-4d72-baa5-8c5142b6973a",
+      "name": "Upload file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        460,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tanggal terima": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "Asal surat": "={{ $('Gmail Trigger').item.json.from.value[0].name }}",
+            "Email pengirim": "={{ $('Gmail Trigger').item.json.from.value[0].address }}",
+            "Perihal": "={{ $('Gmail Trigger').item.json.subject }}",
+            "Tautan file": "=https://drive.google.com/file/d/{{ $json.id }}/view"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tanggal terima",
+              "displayName": "Tanggal terima",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Asal surat",
+              "displayName": "Asal surat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email pengirim",
+              "displayName": "Email pengirim",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Perihal",
+              "displayName": "Perihal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tautan file",
+              "displayName": "Tautan file",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "683d45c2-7acd-460e-a844-20901e9b9233",
+      "name": "Catat di agenda",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "=Yth. Bapak/Ibu,\n\nSurat dengan perihal \"{{ $('Gmail Trigger').item.json.subject }}\" telah kami terima pada {{ $now.toFormat('dd/MM/yyyy') }} dan tercatat di buku agenda. Email ini adalah tanda terima otomatis.\n\nTata Usaha SMK Negeri Contoh",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9f003204-d1f4-4ad6-9e30-a0a182bde363",
+      "name": "Balas pengirim",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.id }}",
+        "emailType": "text",
+        "message": "Terima kasih atas email Bapak/Ibu. Mohon maaf, kami belum menerima lampiran suratnya. Mohon dikirim ulang dengan lampiran berformat PDF.\n\nTata Usaha SMK Negeri Contoh",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c9aa180f-f97a-4e5d-ba67-643f15c3d6ed",
+      "name": "Minta lampiran",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        460,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sebelum dipakai\n1. Pilih kredensial Gmail, Google Drive, dan Google Sheets di setiap node.\n2. **Upload file**: pilih folder `Arsip Digital/2026/Surat Masuk`.\n3. **Catat di agenda**: pilih spreadsheet buku agenda dan sheet-nya. Baris 1 harus berisi: Tanggal terima, Asal surat, Email pengirim, Perihal, Tautan file.\n4. Sesuaikan Search di Gmail Trigger, misalnya `from:disdik has:attachment`.\n5. Uji dengan **Execute workflow**, lalu **Publish**.",
+        "height": 260,
+        "width": 620,
+        "color": 5
+      },
+      "id": "a0e6aa82-5962-4f0a-8837-28b08bbdf13e",
+      "name": "Catatan 1acc",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ada lampiran?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ada lampiran?": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Minta lampiran",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Catat di agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat di agenda": {
+      "main": [
+        [
+          {
+            "node": "Balas pengirim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

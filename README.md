@@ -10,6 +10,7 @@ kelas_interaktif/
 ├── kelas-iot/index.html
 ├── kelas-pcd/index.html
 ├── kelas-excel/index.html
+├── kelas-administrasi/index.html
 └── unduhan/            # zip praktikum, notebook, dsb.
 ```
 
