@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelas Interaktif</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#14171a,#eceef0);--mute:light-dark(#5a6068,#a2a9b3);--line:light-dark(#dde2e6,#2a2f35);--surf:light-dark(#f5f7f8,#171a1d);--acc:light-dark(#0f3b2c,#7fd8b4)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
+.lede{color:var(--mute);margin:0 0 28px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.card h2{font-size:22px;margin:0;line-height:1.2}
+.meta{font-size:14px;color:var(--mute)}
+.card p{margin:0}
+.open{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--acc);color:var(--bg);font-weight:600;text-decoration:none}
+.dl{border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.dl a{color:var(--acc)}
+.dl ul{margin:4px 0 0;padding-left:18px}
+.empty{color:var(--mute)}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Kelas Interaktif</h1>
+<p class="lede">Materi kuliah yang bisa dicoba langsung di browser: geser, ubah, dan lihat hasilnya.</p>
+<div class="grid" id="daftar"><p class="empty">Memuat daftar kelas…</p></div>
+</main>
+<script>
+{
+const box = document.getElementById("daftar");
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+fetch("kelas.json", {cache: "no-cache"})
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(list => {
+    box.textContent = "";
+    if (!list.length) { box.appendChild(el("p", "empty", "Belum ada kelas.")); return; }
+    list.forEach(k => {
+      const c = el("article", "card");
+      c.appendChild(el("h2", "", k.judul));
+      const meta = [k.kode, k.label].filter(Boolean).join(" · ");
+      if (meta) c.appendChild(el("div", "meta", meta));
+      if (k.deskripsi) c.appendChild(el("p", "", k.deskripsi));
+      const a = el("a", "open", "Buka kelas"); a.href = k.url; c.appendChild(a);
+      if (k.unduhan && k.unduhan.length) {
+        const d = el("div", "dl", "Unduhan:"), ul = el("ul");
+        k.unduhan.forEach(u => { const li = el("li"), l = el("a", "", u.nama); l.href = u.url; l.setAttribute("download", ""); li.appendChild(l); ul.appendChild(li); });
+        d.appendChild(ul); c.appendChild(d);
+      }
+      box.appendChild(c);
+    });
+  })
+  .catch(() => { box.textContent = ""; box.appendChild(el("p", "empty", "Daftar kelas tidak bisa dimuat. Periksa file kelas.json.")); });
+}
+</script>
+</body>
+</html>

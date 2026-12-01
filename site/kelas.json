@@ -1,0 +1,22 @@
+[
+  {
+    "judul": "Internet of Things",
+    "kode": "",
+    "deskripsi": "25 pelajaran interaktif dalam 8 bab: dari sensor dan mikrokontroler sampai keamanan dan studi kasus.",
+    "url": "kelas-iot/",
+    "label": "8 bab · 25 pelajaran",
+    "unduhan": [
+      {"nama": "Paket praktikum ESP32 (22 sketch + diagram Wokwi)", "url": "unduhan/praktikum_iot_bab1-8.zip"}
+    ]
+  },
+  {
+    "judul": "Pengolahan Citra Digital",
+    "kode": "TI60117",
+    "deskripsi": "Eksperimen citra langsung di browser dengan kode Python di setiap langkah. Bahan UTS pertemuan 1–7.",
+    "url": "kelas-pcd/",
+    "label": "Pertemuan 1–7",
+    "unduhan": [
+      {"nama": "Notebook praktikum Python pertemuan 1–7", "url": "unduhan/notebook_pcd_minggu1-7.zip"}
+    ]
+  }
+]

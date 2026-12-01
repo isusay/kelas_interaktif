@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelas Pengolahan Citra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday learning: a careful image lab, quiet so the pictures speak
+   IDEA a photo editor's viewer: neutral grey light table, before and after, a pixel loupe
+   PICTURE two live canvases (original and result) with histogram, transfer curve and 5x5 pixel loupe
+   COLOUR white page, graphite viewer, the RGB primaries as the only working colours
+   TYPE Archivo for titles, Source Sans 3 for text, JetBrains Mono for numbers and code
+   LAYOUT sidebar weeks | viewer left + step panel right, Python code under; phone: title, viewer, panel, code */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#121417,#eceef0);--mute:light-dark(#555c66,#a2a9b3);--line:light-dark(#e1e4e8,#262a30);--surf:light-dark(#f4f5f7,#17191c);--view:#1c1e22;--r:#e5322d;--g:#18a058;--b:#2563eb;--bl:light-dark(#1d4fd1,#7aa2ff);--key:light-dark(#eef3ff,#16203a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.brand,.tag{font-family:Archivo,"Source Sans 3",sans-serif}
+button,select,input{font:inherit;color:inherit}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px max(16px,2vw);background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;white-space:nowrap}
+#menu{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surf);cursor:pointer}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surf);height:44px;width:min(320px,45vw)}
+.search input{border:0;background:none;outline:none;font-size:16px;width:100%}
+.search kbd{white-space:nowrap;font:13px "JetBrains Mono",monospace;color:var(--mute)}
+.prog{font-size:15px;color:var(--mute);white-space:nowrap}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr)}
+aside{position:sticky;top:65px;height:calc(100vh - 65px);overflow-y:auto;border-right:1px solid var(--line);padding:18px 14px 40px;background:var(--bg)}
+.grp h3{font-size:14px;font-weight:700;color:var(--bl);margin:6px 0 6px 8px}
+.grp a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:16px;min-height:40px}
+.grp a:hover{background:var(--surf)}
+.grp a.on{background:var(--view);color:#fff}
+.grp a b{font:600 13px "JetBrains Mono",monospace;width:24px;flex:none;color:var(--mute)}
+.grp a.on b{color:#9fb5ff}
+.grp a small{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.grp a.on small{color:#c9d3e6}
+.grp .ok{color:var(--g);font-weight:700}
+main{padding:22px max(16px,2.4vw) 60px;max-width:1320px}
+.crumb{font-size:15px;color:var(--mute)}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin:2px 0 4px}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:14px;white-space:nowrap;background:var(--surf)}
+.lede{color:var(--mute);margin:4px 0 16px;max-width:70ch}
+.work{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:16px}
+.viewer{background:var(--view);border-radius:14px;padding:14px;color:#e8eaee;display:flex;flex-direction:column;gap:12px}
+.vbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:15px}
+.vbar select,.vbar .up{height:40px;border-radius:8px;border:1px solid #3a3f47;background:#262a30;color:#e8eaee;padding:0 10px;font-size:16px;cursor:pointer}
+.vbar .up{display:inline-flex;align-items:center}
+.vbar .up input{display:none}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pane{display:flex;flex-direction:column;gap:6px}
+.pane span{font-size:14px;color:#b9bfc8}
+canvas.img{width:100%;aspect-ratio:1;image-rendering:pixelated;background:#111;border-radius:6px;cursor:crosshair;display:block}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.stats span{font:600 13px "JetBrains Mono",monospace;background:#2a2e35;border-radius:6px;padding:4px 8px;white-space:nowrap}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.hist{position:relative;min-height:150px;background:#15171a;border-radius:8px}
+.hist svg{position:absolute;inset:0;width:100%;height:100%}
+.loupe{background:#15171a;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#b9bfc8}
+.lg{display:grid;grid-template-columns:repeat(5,44px);grid-auto-rows:40px;gap:2px}
+.lg div{display:grid;place-items:center;font:600 11px/1.1 "JetBrains Mono",monospace;text-align:center;border-radius:2px;white-space:pre}
+.lg div.c{outline:2px solid #fff;outline-offset:-2px}
+.calc{font:13px/1.5 "JetBrains Mono",monospace;background:#15171a;border-radius:8px;padding:8px 10px;color:#dfe3e8;overflow-wrap:anywhere}
+.calc b{color:#ffcf5a}
+.kl{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600}
+.kern{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:300px}
+.kern input{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);text-align:center;font:600 16px "JetBrains Mono",monospace;width:100%}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;background:var(--bg)}
+.ph{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--mute)}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;color:#fff}
+.t-Masalah{background:#c8302a}.t-Konsep{background:#1d4fd1}.t-Kasus{background:#b4560f}.t-Rekap{background:#14804a}
+.panel h2{font-size:26px;line-height:1.1;margin:12px 0 8px;letter-spacing:-.01em}
+.body p{margin:0 0 10px}.body ul{margin:0 0 10px;padding-left:20px}.body li{margin-bottom:4px}
+.body code,.key code{font:14px "JetBrains Mono",monospace;background:var(--surf);border:1px solid var(--line);border-radius:5px;padding:0 4px;overflow-wrap:anywhere}
+.ctl{display:flex;flex-direction:column;gap:12px;margin:4px 0 12px;padding:12px;border-radius:10px;background:var(--surf)}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:600}
+.ctl label span{display:flex;justify-content:space-between;gap:8px}
+.ctl output{font:600 14px "JetBrains Mono",monospace;color:var(--bl)}
+.ctl input[type=range]{width:100%;accent-color:var(--b);height:28px}
+.ctl select{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.key{background:var(--key);border-radius:10px;padding:10px 14px;margin:2px 0 14px;font-size:16px}
+.key b{display:block;font:700 13px Archivo,sans-serif;color:var(--bl)}
+.nav{display:flex;gap:8px;margin-top:auto}
+.nav button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surf);padding:0 14px;cursor:pointer}
+.nav .nx{flex:1;background:var(--view);color:#fff;border-color:var(--view);font-weight:700;text-align:left}
+.nav button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.hint{font-size:14px;color:var(--mute);margin-top:8px}
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:16px 0 6px;overflow-x:auto;padding-bottom:4px}
+.steps button{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px;min-width:44px}
+.steps i{font:600 14px "JetBrains Mono",monospace;font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line)}
+.steps .done i{border-color:var(--b);color:var(--bl)}
+.steps .cur i{background:var(--view);border-color:var(--view);color:#fff}
+.steps small{font-size:13px;color:var(--mute);text-align:center;line-height:1.2}
+.steps .cur small{color:var(--ink);font-weight:700}
+.code{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;background:var(--surf);border-bottom:1px solid var(--line);font-size:15px;flex-wrap:wrap}
+.ch b{font-family:Archivo,sans-serif}
+.ch button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer;font-weight:600}
+pre{margin:0;padding:14px;overflow-x:auto;font:14px/1.55 "JetBrains Mono",monospace;background:var(--bg)}
+.cm{color:light-dark(#5f6b7a,#8b95a3)}
+.learn{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.learn h3{font-size:18px;margin:0 0 6px}.learn ul{margin:0;padding-left:20px}.learn p{margin:0}
+.soon{border:1px dashed var(--b);border-radius:14px;padding:22px;max-width:760px;background:var(--surf);margin-top:14px}
+.soon a{display:inline-flex;align-items:center;min-height:44px;margin:6px 8px 0 0;padding:0 14px;border-radius:10px;background:var(--view);color:#fff;text-decoration:none}
+@media(max-width:1150px){.work{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#menu{display:grid;place-items:center}aside{position:fixed;left:0;top:65px;width:min(320px,88vw);z-index:30;transform:translateX(-105%);transition:transform .2s;box-shadow:0 10px 30px rgba(0,0,0,.25)}aside.open{transform:none}.prog{display:none}.steps small{display:none}.learn{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.brand span{display:none}.search{flex:1;width:auto}.search kbd{display:none}.lower{grid-template-columns:minmax(0,1fr)}.lg{grid-template-columns:repeat(5,minmax(0,1fr))}.viewer{padding:10px}.panel h2{font-size:23px}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<button id="menu" aria-label="Buka daftar pertemuan"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<a class="brand" href="#minggu-1"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1c1e22"/><rect x="5" y="5" width="7" height="7" fill="#e5322d"/><rect x="12.5" y="5" width="7" height="7" fill="#18a058"/><rect x="20" y="5" width="7" height="7" fill="#2563eb"/><rect x="5" y="12.5" width="7" height="7" fill="#777"/><rect x="12.5" y="12.5" width="7" height="7" fill="#bbb"/><rect x="20" y="12.5" width="7" height="7" fill="#444"/><rect x="5" y="20" width="7" height="7" fill="#ddd"/><rect x="12.5" y="20" width="7" height="7" fill="#555"/><rect x="20" y="20" width="7" height="7" fill="#999"/></svg><span>Kelas Pengolahan Citra</span></a>
+<label class="search"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="2"/></svg><input id="q" type="search" placeholder="Cari pertemuan atau konsep…" aria-label="Cari pertemuan"><kbd>Ctrl K</kbd></label>
+<span class="prog" id="prog"></span>
+</header>
+<div class="wrap">
+<aside id="side" aria-label="Daftar pertemuan"></aside>
+<main id="main"></main>
+</div>
+<script>
+{
+const S=256;
+/* ---------- synthetic images ---------- */
+function mk(draw){const c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");draw(x);return x.getImageData(0,0,S,S)}
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function grain(im,a){seed=11;const d=im.data;for(let i=0;i<d.length;i+=4){const n=(rnd()-.5)*a;d[i]+=n;d[i+1]+=n;d[i+2]+=n}return im}
+const IMG={};
+IMG.scene=grain(mk(x=>{let g=x.createLinearGradient(0,0,0,170);g.addColorStop(0,"#2f6fd6");g.addColorStop(1,"#a9d4f5");x.fillStyle=g;x.fillRect(0,0,S,S);
+x.fillStyle="#ffd23f";x.beginPath();x.arc(200,52,22,0,7);x.fill();
+x.fillStyle="#6d8f4e";x.beginPath();x.moveTo(0,160);x.quadraticCurveTo(80,95,170,150);x.lineTo(256,130);x.lineTo(256,256);x.lineTo(0,256);x.fill();
+g=x.createLinearGradient(0,170,0,256);g.addColorStop(0,"#3f9a3a");g.addColorStop(1,"#26662a");x.fillStyle=g;x.beginPath();x.moveTo(0,190);x.quadraticCurveTo(130,150,256,185);x.lineTo(256,256);x.lineTo(0,256);x.fill();
+x.fillStyle="#6b4423";x.fillRect(66,120,14,80);
+x.fillStyle="#1f6e2c";[[73,100,38],[50,118,24],[96,116,26],[72,128,28]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()});
+x.fillStyle="#d92b2b";[[58,96],[86,92],[72,118],[100,118],[48,124],[82,136]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,6,0,7);x.fill()});
+x.fillStyle="#f4f1e8";x.fillRect(170,170,46,34);x.fillStyle="#b23a2a";x.beginPath();x.moveTo(164,172);x.lineTo(193,148);x.lineTo(222,172);x.fill();x.fillStyle="#5b3a20";x.fillRect(186,184,12,20)}),10);
+IMG.koin=grain(mk(x=>{x.fillStyle="#2b2b30";x.fillRect(0,0,S,S);[[60,62,26],[150,58,20],[214,96,24],[72,170,30],[160,160,22],[118,222,18],[212,206,26]].forEach(([a,b,r])=>{const g=x.createRadialGradient(a-r/3,b-r/3,2,a,b,r);g.addColorStop(0,"#f3d98a");g.addColorStop(1,"#b38a2e");x.fillStyle=g;x.beginPath();x.arc(a,b,r,0,7);x.fill()})}),14);
+IMG.gradasi=mk(x=>{const g=x.createLinearGradient(0,0,S,0);g.addColorStop(0,"#000");g.addColorStop(1,"#fff");x.fillStyle=g;x.fillRect(0,0,S,128);const h=x.createLinearGradient(0,128,0,256);h.addColorStop(0,"#2f6fd6");h.addColorStop(1,"#cfe6fb");x.fillStyle=h;x.fillRect(0,128,S,128)});
+const NAMES={scene:"Pemandangan sintetis",koin:"Koin sintetis",gradasi:"Gradasi halus",gelap:"Pemandangan gelap (abu-abu)",foto:"Foto unggahan"};
+
+/* ---------- pixel helpers ---------- */
+const blank=()=>new ImageData(S,S);
+const lum=(r,g,b)=>.299*r+.587*g+.114*b;
+function gray(im){const d=im.data,L=new Uint8ClampedArray(S*S);for(let i=0,j=0;j<L.length;i+=4,j++)L[j]=Math.round(lum(d[i],d[i+1],d[i+2]));return L}
+function fromGray(L){const o=blank(),d=o.data;for(let j=0,i=0;j<L.length;j++,i+=4){d[i]=d[i+1]=d[i+2]=L[j];d[i+3]=255}return o}
+function map(im,f){const o=blank(),s=im.data,d=o.data;for(let i=0;i<s.length;i+=4){const v=f(s[i],s[i+1],s[i+2]);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];d[i+3]=255}return o}
+function lut(im,T){return map(im,(r,g,b)=>[T[r],T[g],T[b]])}
+const isGray=im=>{const d=im.data;for(let i=0;i<d.length;i+=4*97)if(d[i]!==d[i+1]||d[i+1]!==d[i+2])return false;return true};
+IMG.gelap=fromGray(gray(IMG.scene).map(v=>40+v*.3));
+function hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),c=mx-mn;let h=0;if(c){if(mx===r)h=((g-b)/c)%6;else if(mx===g)h=(b-r)/c+2;else h=(r-g)/c+4}h*=60;if(h<0)h+=360;return[Math.round(h/2),mx?Math.round(c/mx*255):0,Math.round(mx*255)]}
+function hue2rgb(h){const H=h*2/60,X=1-Math.abs(H%2-1);const m=[[1,X,0],[X,1,0],[0,1,X],[0,X,1],[X,0,1],[1,0,X]][Math.floor(H)%6];return m.map(v=>Math.round(v*255))}
+function sample(im,n){const o=blank(),s=im.data,d=o.data,b=S/n;for(let by=0;by<n;by++)for(let bx=0;bx<n;bx++){let t=[0,0,0],c=0;for(let y=Math.floor(by*b);y<Math.floor((by+1)*b);y++)for(let x=Math.floor(bx*b);x<Math.floor((bx+1)*b);x++){const i=(y*S+x)*4;t[0]+=s[i];t[1]+=s[i+1];t[2]+=s[i+2];c++}
+for(let y=Math.floor(by*b);y<Math.floor((by+1)*b);y++)for(let x=Math.floor(bx*b);x<Math.floor((bx+1)*b);x++){const i=(y*S+x)*4;d[i]=t[0]/c;d[i+1]=t[1]/c;d[i+2]=t[2]/c;d[i+3]=255}}return o}
+function quantT(bits){const lv=2**bits,st=256/lv;return Array.from({length:256},(_,v)=>Math.floor(Math.floor(v/st)*255/(lv-1)))}
+function components(mask,minA){const lab=new Int32Array(S*S);let n=0;const areas=[];for(let p=0;p<S*S;p++){if(!mask[p]||lab[p])continue;n++;let a=0;const st=[p];lab[p]=n;while(st.length){const q=st.pop();a++;const x=q%S,y=(q-x)/S;for(const r of[x>0?q-1:-1,x<S-1?q+1:-1,y>0?q-S:-1,y<S-1?q+S:-1])if(r>=0&&mask[r]&&!lab[r]){lab[r]=n;st.push(r)}}areas.push(a)}
+return{lab,areas,count:areas.filter(a=>a>=minA).length}}
+function eqT(L){const h=new Array(256).fill(0);L.forEach(v=>h[v]++);let c=0,cmin=0;const cdf=h.map(v=>(c+=v));cmin=cdf.find(v=>v>0);return cdf.map(v=>Math.max(0,Math.round((v-cmin)/(S*S-cmin)*255)))}
+const pct=(n)=>(n/(S*S)*100).toFixed(1).replace(".",",")+"%";
+const fx=(v,d=2)=>(+v).toFixed(d).replace(".",",");
+
+/* ---------- lessons ---------- */
+const LOAD=`import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+img = cv2.imread("citra.png")              # OpenCV membaca sebagai BGR, uint8
+rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  # untuk ditampilkan dengan matplotlib`;
+const LESSONS={
+1:{title:"Citra sebagai Matriks",min:15,lvl:"Pemula",src:"scene",nb:"PCD_Minggu01_Citra_sebagai_Matriks.ipynb",
+lede:"Foto di layar sebenarnya hanyalah tabel angka. Lihat angkanya, lalu ubah cara angka itu diambil (sampling) dan disimpan (kuantisasi).",
+learn:["Citra sebagai matriks baris × kolom × channel","Koordinat piksel dan cara mengindeksnya di NumPy","Sampling dan pengaruh resolusi","Kuantisasi, jumlah bit, dan false contouring","Beda pengolahan citra dan analisis citra"],
+steps:[
+{s:"Masalah",t:"Foto itu tabel angka",hist:"rgb",loupe:[60,96],view:im=>({out:im,stats:["256 × 256 piksel","3 channel","uint8: 0–255"]}),
+body:"<p>Arahkan kursor ke citra mana pun. Kaca pembesar di kanan bawah menampilkan <b>5 × 5 piksel</b> di sekitar kursor beserta angkanya.</p><p>Setiap piksel berwarna menyimpan tiga angka: merah, hijau, biru. Setiap angka bernilai 0 sampai 255. Komputer tidak melihat \"apel\", ia hanya melihat <code>(217, 43, 43)</code>.</p>",key:"Citra digital adalah matriks angka. Semua pengolahan citra pada dasarnya adalah operasi pada matriks itu.",
+code:()=>LOAD+`
+
+print(img.shape)   # (256, 256, 3)  -> tinggi, lebar, channel
+print(img.dtype)   # uint8           -> 0 sampai 255`},
+{s:"Konsep",t:"Koordinat dan indeks",hist:"rgb",loupe:[200,52],view:im=>({out:im,stats:["asal (0,0) = kiri atas","img[y, x]"]}),
+body:"<p>Titik <code>(0, 0)</code> ada di <b>kiri atas</b>. Sumbu y bertambah ke bawah, tidak seperti grafik matematika.</p><p>Di NumPy urutannya <b>baris dulu, baru kolom</b>: <code>img[y, x]</code>. Banyak bug pemula berasal dari menulis <code>img[x, y]</code>.</p><p>Arahkan kursor ke matahari dan perhatikan koordinat di kaca pembesar.</p>",key:"Ingat urutannya: tinggi, lebar, channel. Lalu indeks: baris (y), kolom (x).",
+code:()=>`y, x = 52, 200
+print(img[y, x])        # nilai BGR satu piksel, misalnya [ 63 210 255]
+print(img[y, x, 2])     # channel ke-2 = merah (karena urutan BGR)
+potong = img[30:80, 170:230]   # cropping = slicing baris lalu kolom`},
+{s:"Konsep",t:"Sampling: berapa titik diambil",hist:"rgb",loupe:[72,110],ctl:[{id:"n",l:"Resolusi (piksel per sisi)",min:3,max:8,step:1,v:5,f:v=>2**v+" × "+2**v}],view:(im,v)=>{const n=2**v.n;return{out:sample(im,n),stats:[n+" × "+n+" piksel",(n*n).toLocaleString("id-ID")+" sampel"]}},
+body:"<p><b>Sampling</b> menentukan berapa banyak titik yang diambil dari pemandangan. Geser slider untuk menurunkan resolusi dari 256 sampai 8 piksel per sisi.</p><p>Pada 32 × 32, apel masih bisa ditebak. Pada 8 × 8, yang tersisa hanya bercak warna. Detail yang lebih kecil dari jarak antar-sampel hilang selamanya.</p>",key:"Resolusi tidak bisa dikembalikan. Memperbesar citra kecil hanya membuat kotak-kotaknya lebih besar.",
+code:v=>`n = ${2**v.n}   # resolusi baru
+kecil = cv2.resize(img, (n, n), interpolation=cv2.INTER_AREA)
+# perbesar lagi supaya bisa dibandingkan, tanpa menghaluskan
+besar = cv2.resize(kecil, (256, 256), interpolation=cv2.INTER_NEAREST)`},
+{s:"Konsep",t:"Kuantisasi: berapa tingkat nilai",hist:"rgb",loupe:[40,60],ctl:[{id:"b",l:"Bit per channel",min:1,max:8,step:1,v:3,f:v=>v+" bit = "+2**v+" tingkat"}],view:(im,v)=>({out:lut(im,quantT(v.b)),stats:[2**v.b+" tingkat per channel",(2**v.b)**3>=1e6?((2**v.b)**3/1e6).toFixed(1).replace(".",",")+" juta warna":((2**v.b)**3).toLocaleString("id-ID")+" warna",(S*S*3*v.b/8/1024).toFixed(0)+" KB mentah"]}),
+body:"<p><b>Kuantisasi</b> menentukan berapa banyak tingkat nilai yang boleh dipakai. 8 bit memberi 256 tingkat per channel, sekitar 16,7 juta warna.</p><p>Turunkan bitnya. Sampai 5 bit, perbedaannya hampir tidak terlihat. Di bawah itu, langit yang tadinya halus mulai pecah menjadi pita-pita.</p>",key:"Sampling mengatur di mana titik diambil, kuantisasi mengatur seberapa halus nilainya. Keduanya menentukan ukuran data.",
+code:v=>`bits = ${v.b}
+levels = 2 ** bits
+step = 256 // levels
+idx = img // step                          # nomor tingkat: 0 .. levels-1
+q = (idx * (255 / (levels - 1))).astype(np.uint8)`},
+{s:"Kasus",t:"Langit yang berpita",src:"gradasi",hist:"gray",loupe:[128,64],ctl:[{id:"b",l:"Bit per channel",min:1,max:8,step:1,v:4,f:v=>v+" bit = "+2**v+" tingkat"}],view:(im,v)=>({out:lut(im,quantT(v.b)),stats:[2**v.b+" tingkat"]}),
+body:"<p>Gradasi halus seperti langit atau dinding polos paling cepat rusak oleh kuantisasi. Pada 4 bit, gradasi hitam ke putih berubah menjadi 16 anak tangga yang jelas.</p><p>Efek ini disebut <b>false contouring</b>: muncul garis kontur palsu yang tidak ada di objek aslinya. Kamu akan menemuinya lagi saat mengompres foto atau menyimpan citra medis dengan bit terlalu sedikit.</p>",key:"Uji metode pada area gradasi halus. Di sanalah kekurangan bit paling cepat terlihat.",
+code:v=>`grad = np.tile(np.linspace(0, 255, 256), (64, 1)).astype(np.uint8)
+step = 256 // (2 ** ${v.b})
+pita = (grad // step) * step
+print(len(np.unique(pita)), "tingkat tersisa")`},
+{s:"Konsep",t:"Pengolahan vs analisis",src:"koin",hist:"gray",loupe:[72,170],ctl:[{id:"t",l:"Ambang (threshold)",min:20,max:230,step:1,v:110,f:v=>v}],view:(im,v)=>{const L=gray(im),M=L.map(x=>x>v.t?1:0),c=components(M,60);return{out:fromGray(M.map(x=>x*255)),stats:["keluaran: "+c.count+" objek",pct(M.reduce((a,b)=>a+b,0))+" piksel putih"]}},
+body:"<p><b>Pengolahan citra</b> menghasilkan citra baru: lebih terang, lebih tajam, tanpa noise. <b>Analisis citra</b> menghasilkan informasi: jumlah, ukuran, posisi, kelas.</p><p>Di sini citra koin diubah menjadi citra hitam-putih (pengolahan), lalu objek putihnya dihitung (analisis). Geser ambangnya: terlalu rendah, latar ikut terhitung; terlalu tinggi, koin redup hilang.</p>",key:"Rumuskan dulu keluarannya: citra yang lebih baik, atau sebuah angka? Pipeline dan cara evaluasinya berbeda.",
+code:v=>`gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, mask = cv2.threshold(gray, ${v.t}, 255, cv2.THRESH_BINARY)   # pengolahan
+n, label = cv2.connectedComponents(mask)                        # analisis
+print("jumlah objek:", n - 1)   # dikurangi 1 karena label 0 = latar`},
+{s:"Rekap",t:"Peta minggu pertama",hist:"rgb",loupe:[86,92],view:im=>({out:im,stats:["matriks H × W × C","uint8 0–255"]}),
+body:"<ul><li>Citra = matriks <code>tinggi × lebar × channel</code>.</li><li>Indeks NumPy: <code>img[y, x]</code>, asal di kiri atas.</li><li><b>Sampling</b> menentukan resolusi, <b>kuantisasi</b> menentukan jumlah tingkat nilai.</li><li>Pipeline: akuisisi → pengolahan → analisis → keluaran.</li></ul><p>Tugas minggu ini: pilih satu masalah citra di sekitarmu, lalu tuliskan unit analisis dan keluaran yang diharapkan.</p>",key:"Sebelum mengolah, tanyakan: apa yang ada di matriks ini, dan apa yang ingin kuambil darinya?",
+code:()=>`# Template rumusan masalah (isi di notebook)
+masalah  = "Menghitung jumlah koin pada foto meja"
+unit     = "satu foto, latar gelap, kamera dari atas"
+keluaran = "bilangan bulat: jumlah koin"
+kriteria = "selisih hitungan 0 pada 9 dari 10 foto uji"`}]},
+2:{title:"Channel & Ruang Warna",min:16,lvl:"Pemula",src:"scene",nb:"PCD_Minggu02_Channel_dan_Ruang_Warna.ipynb",
+lede:"Satu piksel warna adalah tiga angka. Urutan, rentang, dan cara membaca tiga angka itu menentukan apakah hasilmu benar atau menyesatkan.",
+learn:["Memisahkan channel R, G, B","Dua rumus grayscale dan bedanya","Ruang warna HSV dan rentang H di OpenCV","Segmentasi warna sederhana dengan inRange","Jebakan urutan BGR dan tipe data float"],
+steps:[
+{s:"Masalah",t:"Memisahkan apel dari daun",hist:"rgb",loupe:[86,92],view:im=>({out:im,stats:["tujuan: mask apel merah"]}),
+body:"<p>Kita ingin memisahkan apel merah dari daun dan langit. Kedengarannya mudah: ambil saja piksel yang \"merah\".</p><p>Tapi apa itu merah dalam angka? Apakah <code>R &gt; 150</code> cukup? Atap rumah dan matahari juga punya R tinggi. Minggu ini kita cari representasi yang membuat \"merah\" mudah ditulis sebagai aturan.</p>",key:"Ruang warna yang tepat bisa mengubah masalah sulit menjadi satu baris threshold.",
+code:()=>LOAD+`
+
+print(rgb.shape, rgb.dtype, rgb.min(), rgb.max())`},
+{s:"Konsep",t:"Tiga channel",hist:"rgb",loupe:[86,92],ctl:[{id:"c",l:"Channel",opt:[["0","Merah (R)"],["1","Hijau (G)"],["2","Biru (B)"]],v:"0"},{id:"w",l:"Tampilan",opt:[["g","Abu-abu"],["t","Diberi warna"]],v:"g"}],view:(im,v)=>{const c=+v.c;return{out:map(im,(...p)=>v.w==="g"?[p[c],p[c],p[c]]:[c===0?p[0]:0,c===1?p[1]:0,c===2?p[2]:0]),stats:["channel "+["R","G","B"][c]]}},
+body:"<p>Setiap channel adalah citra abu-abu tersendiri. Di channel merah, apel dan atap tampak <b>terang</b>, langit tampak gelap. Di channel biru, kebalikannya.</p><p>Bandingkan ketiganya. Daun cukup terang di channel hijau, tapi apel juga tidak gelap sekali di sana. Satu channel saja belum cukup untuk memisahkan apel.</p>",key:"Terang di satu channel bukan berarti warnanya itu. Putih terang di ketiga channel sekaligus.",
+code:v=>`b, g, r = cv2.split(img)          # ingat: urutan OpenCV adalah B, G, R
+ch = ${["r","g","b"][+v.c]}
+plt.imshow(ch, cmap="gray", vmin=0, vmax=255)`},
+{s:"Konsep",t:"Dua cara membuat grayscale",hist:"gray",loupe:[40,40],ctl:[{id:"m",l:"Rumus",opt:[["a","Rata-rata (R+G+B)/3"],["l","Luminansi 0,299R + 0,587G + 0,114B"]],v:"l"}],view:(im,v)=>({out:map(im,(r,g,b)=>{const y=Math.round(v.m==="a"?(r+g+b)/3:lum(r,g,b));return[y,y,y]}),stats:[v.m==="a"?"bobot sama":"bobot ikut kepekaan mata"]}),
+body:"<p>Rata-rata biasa menganggap ketiga warna sama terangnya. Mata manusia jauh lebih peka terhadap hijau daripada biru, jadi langit biru tampak terlalu terang.</p><p>Rumus <b>luminansi</b> (BT.601) memberi bobot hijau terbesar. Inilah yang dipakai <code>cv2.cvtColor(..., COLOR_BGR2GRAY)</code>. Ganti rumusnya dan perhatikan langit serta daun.</p>",key:"Grayscale bukan satu-satunya jawaban. Tuliskan rumus yang dipakai di laporan eksperimen.",
+code:v=>v.m==="a"?`rata = img.astype(np.float32).mean(axis=2).astype(np.uint8)`:`gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)   # 0.299R + 0.587G + 0.114B`},
+{s:"Konsep",t:"HSV: warna, kepekatan, terang",hist:null,loupe:[86,92],ctl:[{id:"c",l:"Channel HSV",opt:[["h","H (hue / corak warna)"],["s","S (saturation / kepekatan)"],["v","V (value / kecerahan)"]],v:"h"}],view:(im,v)=>({out:map(im,(r,g,b)=>{const [h,s,vv]=hsv(r,g,b);if(v.c==="h")return s<40?[60,60,60]:hue2rgb(h);const y=v.c==="s"?s:vv;return[y,y,y]}),stats:[v.c==="h"?"H: 0–179 di OpenCV":v.c==="s"?"S: 0–255":"V: 0–255"]}),
+body:"<p>HSV memisahkan <b>corak warna</b> (H) dari <b>kepekatan</b> (S) dan <b>kecerahan</b> (V). Apel di tempat teduh dan di tempat terang punya V berbeda, tapi H-nya tetap merah.</p><p>Di OpenCV, H disimpan 0–179 (derajat dibagi dua) agar muat di uint8. Pada tampilan H, piksel yang hampir abu-abu (S kecil) digelapkan karena hue-nya tidak bermakna.</p>",key:"Untuk memilih objek berdasarkan warna, gunakan H dan S. Biarkan V menyerap perubahan cahaya.",
+code:()=>`hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+h, s, v = cv2.split(hsv)
+print(h.min(), h.max())   # 0 .. 179, bukan 0 .. 360`},
+{s:"Konsep",t:"Segmentasi warna dengan inRange",hist:null,loupe:[86,92],ctl:[{id:"lo",l:"H minimum",min:0,max:179,step:1,v:0,f:v=>v},{id:"hi",l:"H maksimum",min:0,max:179,step:1,v:8,f:v=>v},{id:"s",l:"S minimum",min:0,max:255,step:1,v:120,f:v=>v}],view:(im,v)=>{let n=0;const o=map(im,(r,g,b)=>{const [h,s,vv]=hsv(r,g,b);const ok=h>=v.lo&&h<=v.hi&&s>=v.s&&vv>=50;if(ok){n++;return[r,g,b]}const y=lum(r,g,b)*.25;return[y,y,y]});return{out:o,stats:[pct(n)+" piksel terpilih"]}},
+body:"<p>Sekarang aturan \"merah\" bisa ditulis jelas: H antara 0 dan 8, S minimal 120. Hanya piksel yang lolos yang ditampilkan berwarna. Atap rumah ikut terpilih karena memang merah: aturan warna tidak tahu bentuk.</p><p>Coba naikkan H maksimum ke 30: matahari kuning ikut terpilih. Turunkan S minimum ke 0: piksel pucat ikut masuk. Merah juga ada di ujung lain lingkaran hue (170–179), jadi di kode sering dipakai dua rentang.</p>",key:"Parameter segmentasi warna harus dipilih dengan data latih, lalu diuji di citra lain dengan cahaya berbeda.",
+code:v=>`hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+mask1 = cv2.inRange(hsv, (${v.lo}, ${v.s}, 50), (${v.hi}, 255, 255))
+mask2 = cv2.inRange(hsv, (170, ${v.s}, 50), (179, 255, 255))   # merah di ujung atas hue
+mask = mask1 | mask2
+hasil = cv2.bitwise_and(img, img, mask=mask)`},
+{s:"Kasus",t:"Langit yang berubah oranye",hist:"rgb",loupe:[40,40],ctl:[{id:"x",l:"Cara menampilkan",opt:[["salah","plt.imshow(img) langsung"],["benar","plt.imshow(cvtColor BGR→RGB)"]],v:"salah"}],view:(im,v)=>({out:v.x==="salah"?map(im,(r,g,b)=>[b,g,r]):im,stats:[v.x==="salah"?"channel R dan B tertukar":"urutan benar"]}),
+body:"<p>Seorang mahasiswa membaca foto dengan <code>cv2.imread</code> lalu menampilkannya dengan <code>plt.imshow</code>. Langit jadi oranye, apel jadi biru. Ia mengira kameranya rusak.</p><p>Penyebabnya: OpenCV menyimpan urutan <b>B, G, R</b>, sedangkan Matplotlib mengharapkan <b>R, G, B</b>. Angkanya benar, hanya dibaca dengan urutan yang salah.</p>",key:"Setiap kali berpindah pustaka (OpenCV, Matplotlib, PIL, scikit-image), periksa urutan channel.",
+code:v=>v.x==="salah"?`img = cv2.imread("citra.png")
+plt.imshow(img)        # SALAH: B dan R tertukar`:`img = cv2.imread("citra.png")
+plt.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))   # BENAR`},
+{s:"Kasus",t:"Citra jadi putih semua",hist:"rgb",loupe:[40,40],ctl:[{id:"x",l:"Tipe data saat ditampilkan",opt:[["f","float 0–255 (tanpa dibagi)"],["n","float 0–1 (dibagi 255)"],["u","uint8 0–255"]],v:"f"}],view:(im,v)=>({out:v.x==="f"?map(im,(r,g,b)=>[r>=1?255:0,g>=1?255:0,b>=1?255:0]):im,stats:[v.x==="f"?"nilai > 1 dipotong jadi 1":v.x==="n"?"rentang 0–1 benar":"rentang 0–255 benar"]}),
+body:"<p>Supaya bisa dihitung dengan desimal, citra diubah ke <code>float</code>. Saat ditampilkan, hasilnya hampir putih semua.</p><p>Matplotlib menganggap citra float berada di rentang <b>0 sampai 1</b>. Semua nilai di atas 1 dipotong menjadi putih penuh. Solusinya: bagi dengan 255, atau kembalikan ke <code>uint8</code> sebelum ditampilkan.</p>",key:"Tipe data dan rentang selalu berpasangan: uint8 dengan 0–255, float dengan 0–1. Catat keduanya di setiap eksperimen.",
+code:v=>v.x==="f"?`f = img.astype(np.float32)          # nilai masih 0..255
+plt.imshow(f[..., ::-1])           # SALAH: dipotong ke 0..1`:v.x==="n"?`f = img.astype(np.float32) / 255.0   # rentang 0..1
+plt.imshow(f[..., ::-1])`:`plt.imshow(img[..., ::-1])          # uint8 0..255`},
+{s:"Rekap",t:"Daftar periksa warna",hist:"rgb",loupe:[86,92],view:im=>({out:im,stats:["BGR ↔ RGB","H: 0–179"]}),
+body:"<ul><li>OpenCV = <b>BGR</b>, Matplotlib = RGB.</li><li>Grayscale OpenCV memakai bobot luminansi.</li><li>HSV memisahkan warna dari cahaya; di OpenCV H bernilai 0–179.</li><li>uint8 berpasangan dengan 0–255, float dengan 0–1.</li></ul><p>Tugas: buat notebook yang membaca satu citra, mencetak dimensi, tipe, dan rentangnya, lalu menampilkan channel RGB dan HSV dengan benar.</p>",key:"Kesalahan warna jarang membuat program error. Ia hanya membuat kesimpulanmu salah, diam-diam.",
+code:()=>`def info(x, nama="citra"):
+    print(nama, x.shape, x.dtype, "min", x.min(), "max", x.max())
+
+info(img, "BGR")
+info(cv2.cvtColor(img, cv2.COLOR_BGR2HSV), "HSV")`}]},
+3:{title:"Intensitas & Histogram",min:18,lvl:"Pemula",src:"gelap",gray:true,nb:"PCD_Minggu03_Intensitas_dan_Histogram.ipynb",
+lede:"Foto gelap dan kusam bisa diperbaiki dengan satu fungsi dari nilai lama ke nilai baru. Histogram memberi tahu fungsi mana yang dibutuhkan, dan kapan ia merusak.",
+learn:["Membaca histogram dan rentang intensitas","Brightness dan contrast, serta clipping","Overflow pada uint8","Negatif dan transformasi gamma","Histogram equalization dan artefaknya"],
+steps:[
+{s:"Masalah",t:"Foto yang kusam",hist:"gray",loupe:[128,128],view:im=>{const L=gray(im);let mn=255,mx=0;L.forEach(v=>{if(v<mn)mn=v;if(v>mx)mx=v});return{out:im,stats:["rentang "+mn+"–"+mx,"terpakai "+Math.round((mx-mn+1)/256*100)+"% skala"]}},
+body:"<p>Foto ini diambil saat mendung. Semuanya tampak abu-abu kusam. Kontrasnya rendah, tapi seberapa rendah?</p><p>Lihat histogram di bawah. Semua piksel berkumpul di rentang sempit sekitar 40 sampai 116. Lebih dari separuh skala 0–255 tidak terpakai sama sekali.</p>",key:"Histogram adalah alat diagnosis pertama. Lihat dulu histogramnya sebelum memilih metode perbaikan.",
+code:()=>`gray = cv2.imread("citra.png", cv2.IMREAD_GRAYSCALE)
+hist = cv2.calcHist([gray], [0], None, [256], [0, 256])
+plt.plot(hist); plt.xlim(0, 255)
+print("min", gray.min(), "max", gray.max())`},
+{s:"Konsep",t:"Membaca histogram",src:"koin",hist:"gray",loupe:[72,170],view:im=>({out:im,stats:["dua puncak: latar & koin"]}),
+body:"<p>Histogram menghitung <b>berapa banyak piksel</b> untuk setiap nilai 0–255. Posisi piksel tidak dicatat sama sekali.</p><p>Citra koin punya dua puncak: puncak besar di kiri (latar gelap) dan puncak kecil di kanan (koin terang). Histogram dengan dua puncak jelas seperti ini mudah dipisahkan dengan threshold, seperti yang kita lihat di minggu pertama.</p>",key:"Dua citra yang sangat berbeda bisa punya histogram yang sama. Histogram menjawab \"berapa\", bukan \"di mana\".",
+code:()=>`counts = np.bincount(gray.ravel(), minlength=256)
+print("piksel bernilai 0..49:", counts[:50].sum())`},
+{s:"Konsep",t:"Brightness dan contrast",hist:"gray",curve:true,loupe:[128,128],ctl:[{id:"a",l:"Contrast α",min:.5,max:4,step:.05,v:2.4,f:v=>fx(v)},{id:"b",l:"Brightness β",min:-150,max:150,step:1,v:-80,f:v=>v}],view:(im,v)=>{const T=[];let lo=0,hi=0;for(let i=0;i<256;i++){const y=v.a*i+v.b;T.push(Math.max(0,Math.min(255,Math.round(y))))}const L=gray(im);L.forEach(x=>{const y=v.a*x+v.b;if(y<0)lo++;else if(y>255)hi++});return{out:lut(im,T),T,stats:["g = "+fx(v.a)+"·f "+(v.b<0?"− "+(-v.b):"+ "+v.b),"terpotong hitam "+pct(lo),"terpotong putih "+pct(hi)]}},
+body:"<p>Fungsi paling sederhana: <code>g = α·f + β</code>. α meregangkan histogram (contrast), β menggesernya (brightness). Grafik kecil di kanan menunjukkan fungsi pemetaannya.</p><p>Pilih α dan β agar histogram mengisi 0–255. Lalu coba naikkan α ke 4: angka <b>terpotong putih</b> melonjak. Piksel yang terpotong kehilangan detail dan tidak bisa dikembalikan.</p>",key:"Selalu periksa clipping. Citra yang tampak \"lebih kontras\" bisa jadi sudah kehilangan detail di area terang atau gelap.",
+code:v=>`alpha, beta = ${fx(v.a).replace(",",".")}, ${v.b}
+g = alpha * gray.astype(np.float32) + beta
+print("terpotong:", (g < 0).mean() + (g > 255).mean())
+g = np.clip(g, 0, 255).astype(np.uint8)`},
+{s:"Kasus",t:"Overflow: 200 + 100 = 44",hist:"gray",curve:true,loupe:[128,128],ctl:[{id:"b",l:"Tambahkan β",min:0,max:200,step:1,v:160,f:v=>"+"+v},{id:"m",l:"Cara menjumlah",opt:[["w","gray + beta (uint8, meluap)"],["c","cv2.add / np.clip (jenuh)"]],v:"w"}],view:(im,v)=>{const T=Array.from({length:256},(_,i)=>v.m==="w"?(i+v.b)%256:Math.min(255,i+v.b));return{out:lut(im,T),T,stats:[v.m==="w"?"116 + "+v.b+" = "+((116+v.b)%256):"116 + "+v.b+" = "+Math.min(255,116+v.b)]}},
+body:"<p>Dengan NumPy, <code>gray + 160</code> pada array uint8 <b>tidak</b> berhenti di 255. Nilai yang lewat batas berputar ke awal: 200 + 100 menjadi 44. Area paling terang justru berubah jadi gelap.</p><p>Lihat kurvanya patah ke bawah. Gunakan <code>cv2.add</code> (jenuh di 255), atau hitung di float lalu <code>np.clip</code>.</p>",key:"Jangan menjumlah atau mengalikan uint8 langsung. Ubah ke tipe lebih besar, hitung, potong, lalu kembalikan.",
+code:v=>v.m==="w"?`print(np.uint8(200) + np.uint8(100))   # 44, bukan 300
+salah = gray + ${v.b}                    # array uint8 meluap`:`benar = cv2.add(gray, ${v.b})            # jenuh di 255
+# atau
+benar = np.clip(gray.astype(np.int16) + ${v.b}, 0, 255).astype(np.uint8)`},
+{s:"Konsep",t:"Negatif",hist:"gray",curve:true,loupe:[128,128],src:"koin",view:im=>{const T=Array.from({length:256},(_,i)=>255-i);return{out:lut(im,T),T,stats:["g = 255 − f"]}},
+body:"<p>Negatif membalik skala: <code>g = 255 − f</code>. Histogramnya ikut terbalik secara cermin.</p><p>Gunanya bukan sekadar efek. Pada citra rontgen atau mamografi, detail halus di area gelap lebih mudah dilihat setelah dibalik. Di pipeline, negatif juga dipakai agar objek yang ingin dianalisis menjadi putih.</p>",key:"Banyak fungsi OpenCV (kontur, morfologi) menganggap objek berwarna putih di atas latar hitam.",
+code:()=>`neg = 255 - gray
+# atau
+neg = cv2.bitwise_not(gray)`},
+{s:"Konsep",t:"Gamma: lengkung, bukan garis",hist:"gray",curve:true,loupe:[128,128],src:"scene",ctl:[{id:"g",l:"Gamma γ",min:.2,max:3,step:.05,v:.5,f:v=>fx(v)}],view:(im,v)=>{const T=Array.from({length:256},(_,i)=>Math.round(255*(i/255)**v.g));return{out:lut(im,T),T,stats:["g = 255·(f/255)^"+fx(v.g),v.g<1?"area gelap diangkat":v.g>1?"area terang ditekan":"tidak berubah"]}},
+body:"<p>Transformasi gamma <code>g = 255·(f/255)<sup>γ</sup></code> tidak menggeser semua nilai sama rata. Dengan γ &lt; 1, area gelap diangkat kuat sementara area terang hampir tidak berubah.</p><p>Bandingkan dengan brightness: menaikkan β membuat langit cepat terpotong putih. Gamma 0,5 mengangkat bayangan pohon tanpa membakar langit.</p>",key:"Gunakan gamma saat masalahnya ada di bayangan atau sorotan, bukan di seluruh citra.",
+code:v=>`gamma = ${fx(v.g).replace(",",".")}
+tabel = np.array([255 * (i / 255) ** gamma for i in range(256)]).astype(np.uint8)
+hasil = cv2.LUT(gray, tabel)    # Look-Up Table: cepat untuk transformasi titik`},
+{s:"Konsep",t:"Histogram equalization",hist:"gray",curve:true,loupe:[128,128],view:im=>{const L=gray(im),T=eqT(L);return{out:lut(im,T),T,stats:["pemetaan = CDF ternormalisasi","rentang → 0–255"]}},
+body:"<p>Equalization mencari fungsi pemetaan secara otomatis dari citranya sendiri: <b>CDF</b> (jumlah kumulatif histogram) yang dinormalkan ke 0–255.</p><p>Hasilnya, histogram menyebar ke seluruh skala. Perhatikan kurvanya: curam di tempat piksel paling banyak berkumpul, landai di tempat yang jarang. Tidak ada parameter yang perlu dipilih.</p>",key:"Equalization meregangkan rentang yang paling padat. Itu sering, tapi tidak selalu, yang kamu butuhkan.",
+code:()=>`eq = cv2.equalizeHist(gray)     # hanya untuk citra 1 channel uint8
+
+# versi manual, untuk memahami isinya
+hist = np.bincount(gray.ravel(), minlength=256)
+cdf = hist.cumsum()
+cdf_min = cdf[cdf > 0][0]
+tabel = np.round((cdf - cdf_min) / (cdf[-1] - cdf_min) * 255).astype(np.uint8)
+eq_manual = tabel[gray]`},
+{s:"Kasus",t:"Saat equalization berlebihan",src:"koin",hist:"gray",curve:true,loupe:[30,30],view:im=>{const L=gray(im),T=eqT(L);return{out:lut(im,T),T,stats:["latar jadi bertekstur","noise ikut diperkuat"]}},
+body:"<p>Pada citra koin, latar gelap mendominasi histogram. Equalization memberi rentang terbesar ke latar itu. Hasilnya, <b>noise</b> di latar yang tadinya hampir tak terlihat kini tampak berbintik kasar. Arahkan kaca pembesar ke pojok kiri atas.</p><p>Inilah artefak yang harus diperiksa. Alternatifnya <b>CLAHE</b>, yaitu equalization per blok kecil dengan batas penguatan, yang lebih aman untuk citra seperti ini.</p>",key:"Bandingkan hasil dengan citra awal dan sebutkan artefaknya. \"Lebih kontras\" belum tentu lebih baik untuk tujuanmu.",
+code:()=>`eq = cv2.equalizeHist(gray)
+clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+aman = clahe.apply(gray)
+# tampilkan berdampingan dengan histogramnya masing-masing`},
+{s:"Rekap",t:"Memilih transformasi",hist:"gray",curve:true,loupe:[128,128],view:im=>{const T=eqT(gray(im));return{out:lut(im,T),T,stats:["periksa: clipping, overflow, artefak"]}},
+body:"<ul><li>Rentang sempit, merata → <b>contrast stretching</b> (α, β).</li><li>Masalah hanya di bayangan atau sorotan → <b>gamma</b>.</li><li>Ingin otomatis, tanpa parameter → <b>equalization</b>, atau CLAHE bila ada noise atau latar dominan.</li><li>Selalu: hitung di float, <code>np.clip</code>, kembalikan ke uint8.</li></ul><p>Tugas: bandingkan ketiga metode pada satu citra milikmu, tampilkan histogram sebelum dan sesudah, lalu tuliskan artefak yang muncul.</p>",key:"Transformasi titik hanya mengubah nilai, tidak pernah posisi. Ia tidak bisa memulihkan detail yang memang tidak tertangkap kamera.",
+code:()=>`fig, ax = plt.subplots(2, 4, figsize=(14, 6))
+for i, (judul, x) in enumerate([("asli", gray), ("stretch", g), ("gamma", hasil), ("equalize", eq)]):
+    ax[0, i].imshow(x, cmap="gray", vmin=0, vmax=255); ax[0, i].set_title(judul)
+    ax[1, i].hist(x.ravel(), bins=256, range=(0, 256))`}]}};
+
+/* ---------- helpers for weeks 4-7 ---------- */
+const bix=(i,n,m)=>{if(i>=0&&i<n)return i;if(m==="zero")return -1;if(m==="rep")return i<0?0:n-1;let r=i;while(r<0||r>=n)r=r<0?-r:2*n-r-2;return r};
+function px(d,x,y,m){const X=bix(x,S,m),Y=bix(y,S,m);if(X<0||Y<0)return[0,0,0];const i=(Y*S+X)*4;return[d[i],d[i+1],d[i+2]]}
+function samp(d,sx,sy,it,m){if(it==="nn")return px(d,Math.round(sx),Math.round(sy),m);const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0,a=px(d,x0,y0,m),b=px(d,x0+1,y0,m),c=px(d,x0,y0+1,m),e=px(d,x0+1,y0+1,m);
+return[0,1,2].map(k=>(a[k]*(1-fx)+b[k]*fx)*(1-fy)+(c[k]*(1-fx)+e[k]*fx)*fy)}
+function warp(im,inv,it,m,box){const o=blank(),d=o.data,s=im.data;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=(y*S+x)*4;d[i+3]=255;if(box&&!box(x,y))continue;const [sx,sy]=inv(x,y);const v=samp(s,sx,sy,it,m);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2]}return o}
+const rotInv=(deg,sc)=>{const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),C=127.5;return(x,y)=>{const X=(x-C)/sc,Y=(y-C)/sc;return[C+c*X-s*Y,C+s*X+c*Y]}};
+function fwdMap(im,deg,sc){const o=blank(),d=o.data,s=im.data,t=deg*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),C=127.5;let hit=new Uint8Array(S*S);for(let i=3;i<d.length;i+=4)d[i]=255;
+for(let y=0;y<S;y++)for(let x=0;x<S;x++){const X=x-C,Y=y-C,dx=Math.round(C+sc*(c*X+sn*Y)),dy=Math.round(C+sc*(-sn*X+c*Y));if(dx<0||dy<0||dx>=S||dy>=S)continue;const i=(dy*S+dx)*4,j=(y*S+x)*4;d[i]=s[j];d[i+1]=s[j+1];d[i+2]=s[j+2];hit[dy*S+dx]=1}
+let holes=0;const C2=127.5;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const [sx,sy]=rotInv(deg,sc)(x,y);if(sx>=0&&sy>=0&&sx<=S-1&&sy<=S-1&&!hit[y*S+x])holes++}return{o,holes}}
+const F32=L=>Float32Array.from(L);
+function sep(p,k,m){const r=(k.length-1)/2,t=new Float32Array(S*S),o=new Float32Array(S*S);
+for(let y=0;y<S;y++)for(let x=0;x<S;x++){let s=0;for(let j=-r;j<=r;j++){const X=bix(x+j,S,m);if(X>=0)s+=k[j+r]*p[y*S+X]}t[y*S+x]=s}
+for(let y=0;y<S;y++)for(let x=0;x<S;x++){let s=0;for(let j=-r;j<=r;j++){const Y=bix(y+j,S,m);if(Y>=0)s+=k[j+r]*t[Y*S+x]}o[y*S+x]=s}return o}
+function conv3(p,K,m){const o=new Float32Array(S*S);for(let y=0;y<S;y++)for(let x=0;x<S;x++){let s=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=bix(x+i,S,m),Y=bix(y+j,S,m);if(X>=0&&Y>=0)s+=K[(j+1)*3+i+1]*p[Y*S+X]}o[y*S+x]=s}return o}
+const boxK=n=>Array(n).fill(1/n);
+function gaussK(sg,n){n=n||2*Math.ceil(3*sg)+1;const r=(n-1)/2,k=[];let t=0;for(let i=-r;i<=r;i++){const v=Math.exp(-(i*i)/(2*sg*sg));k.push(v);t+=v}return k.map(v=>v/t)}
+const toU8=p=>Uint8ClampedArray.from(p,v=>Math.round(v));
+const clipPct=p=>{let n=0;p.forEach(v=>{if(v<0||v>255)n++});return pct(n)};
+function median(L,n){const r=(n-1)/2,o=new Uint8ClampedArray(S*S),w=new Uint8Array(n*n),mid=(n*n-1)/2;for(let y=0;y<S;y++)for(let x=0;x<S;x++){let k=0;for(let j=-r;j<=r;j++){const Y=bix(y+j,S,"rep");for(let i=-r;i<=r;i++)w[k++]=L[Y*S+bix(x+i,S,"rep")]}w.sort();o[y*S+x]=w[mid]}return o}
+let NRM=null,UNI=null;function fields(){if(NRM)return;let s=12345;const u=()=>(s=s*16807%2147483647)/2147483647;NRM=new Float32Array(S*S);UNI=new Float32Array(S*S);for(let i=0;i<S*S;i++){NRM[i]=Math.sqrt(-2*Math.log(u()+1e-12))*Math.cos(2*Math.PI*u());UNI[i]=u()}}
+const gNoise=(L,sg)=>{fields();return Uint8ClampedArray.from(L,(v,i)=>Math.round(v+sg*NRM[i]))};
+const spNoise=(L,p)=>{fields();return Uint8ClampedArray.from(L,(v,i)=>UNI[i]<p/2?0:UNI[i]>1-p/2?255:v)};
+function psnr(A,B){let e=0;for(let i=0;i<A.length;i++){const d=A[i]-B[i];e+=d*d}e/=A.length;return e===0?"∞ dB":fx(10*Math.log10(255*255/e),1)+" dB"}
+function mse(A,B){let e=0;for(let i=0;i<A.length;i++){const d=A[i]-B[i];e+=d*d}return fx(e/A.length,1)}
+/* FFT */
+function fft1(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const p=i+j,q=p+h,vr=re[q]*cr-im[q]*ci,vi=re[q]*ci+im[q]*cr;re[q]=re[p]-vr;im[q]=im[p]-vi;re[p]+=vr;im[p]+=vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+function fft2(R,I,inv){const r=new Float64Array(S),i=new Float64Array(S);for(let y=0;y<S;y++){for(let x=0;x<S;x++){r[x]=R[y*S+x];i[x]=I[y*S+x]}fft1(r,i,inv);for(let x=0;x<S;x++){R[y*S+x]=r[x];I[y*S+x]=i[x]}}
+for(let x=0;x<S;x++){for(let y=0;y<S;y++){r[y]=R[y*S+x];i[y]=I[y*S+x]}fft1(r,i,inv);for(let y=0;y<S;y++){R[y*S+x]=r[y];I[y*S+x]=i[y]}}}
+const FC=new WeakMap();
+function spec(L){if(FC.has(L))return FC.get(L);const R=new Float64Array(S*S),I=new Float64Array(S*S);for(let y=0;y<S;y++)for(let x=0;x<S;x++)R[y*S+x]=L[y*S+x]*((x+y)%2?-1:1);fft2(R,I,false);
+const M=new Float32Array(S*S);let mx=0;for(let k=0;k<S*S;k++){M[k]=Math.log1p(Math.hypot(R[k],I[k]));if(M[k]>mx)mx=M[k]}let lo=0;for(let k=0;k<S*S;k++)lo+=M[k];lo=lo/(S*S)*.55;const f={R,I,M,mx,lo};FC.set(L,f);return f}
+const DIST=(()=>{const D=new Float32Array(S*S);for(let y=0;y<S;y++)for(let x=0;x<S;x++)D[y*S+x]=Math.hypot(x-128,y-128);return D})();
+function specImg(f,H){return fromGray(Uint8ClampedArray.from(f.M,(v,k)=>Math.min(1,Math.max(0,(v-f.lo)/(f.mx-f.lo)))*255*(H?.3+.7*H[k]:1)))}
+function ifilt(f,H){const R=Float64Array.from(f.R,(v,k)=>v*H[k]),I=Float64Array.from(f.I,(v,k)=>v*H[k]);fft2(R,I,true);return Float32Array.from(R,(v,k)=>{const x=k%S,y=(k-x)/S;return v*((x+y)%2?-1:1)})}
+const Hlp=(D0,t)=>Float32Array.from(DIST,d=>t==="ideal"?(d<=D0?1:0):Math.exp(-(d*d)/(2*D0*D0)));
+const PEAK=[24,12];
+function grayOf(k){const c=grayOf.c||(grayOf.c={});if(!c[k]){if(k==="garis"){const L=gray(IMG.scene);c[k]=Uint8ClampedArray.from(L,(v,i)=>{const x=i%S,y=(i-x)/S;return v+30*Math.sin(2*Math.PI*(PEAK[0]*x+PEAK[1]*y)/S)})}else c[k]=gray(IMG[k])}return c[k]}
+const sinus=(f,deg)=>{const t=deg*Math.PI/180,u=f*Math.cos(t),v=f*Math.sin(t);return Uint8ClampedArray.from({length:S*S},(_,i)=>{const x=i%S,y=(i-x)/S;return 128+100*Math.cos(2*Math.PI*(u*x+v*y)/S)})};
+const PRE={id:[0,0,0,0,1,0,0,0,0],mean:Array(9).fill(1/9),gauss:[1,2,1,2,4,2,1,2,1].map(v=>v/16),sharp:[0,-1,0,-1,5,-1,0,-1,0],tepi:[-1,-1,-1,-1,8,-1,-1,-1,-1]};
+const kfmt=v=>Math.abs(v-Math.round(v))<1e-6?String(Math.round(v)):fx(v,3);
+
+const BORDER={zero:"cv2.BORDER_CONSTANT",rep:"cv2.BORDER_REPLICATE",ref:"cv2.BORDER_REFLECT_101"};
+const INTERP={nn:"cv2.INTER_NEAREST",bl:"cv2.INTER_LINEAR"};
+const BOPT=[["zero","Konstan 0 (hitam)"],["rep","Replicate (ulang tepi)"],["ref","Reflect 101 (cermin, bawaan OpenCV)"]];
+
+Object.assign(LESSONS,{
+4:{title:"Geometri & Interpolasi",min:16,lvl:"Menengah",src:"scene",nb:"PCD_Minggu04_Geometri_dan_Interpolasi.ipynb",
+lede:"Menggeser, memutar, dan memperbesar citra berarti memindahkan piksel ke koordinat baru. Masalahnya: koordinat baru itu jarang jatuh tepat di bilangan bulat.",
+learn:["Translasi, rotasi, scaling, dan cropping sebagai matriks affine","Kenapa OpenCV memakai inverse mapping","Nearest neighbor vs bilinear","Menjaga rasio aspek saat mengubah ukuran","Mode batas citra (border)"],
+steps:[
+{s:"Masalah",t:"Foto miring dan terlalu kecil",hist:null,loupe:[72,118],view:im=>({out:warp(im,rotInv(12,1),"bl","zero"),lb:"Diputar 12°",stats:["perlu: luruskan, perbesar apel"]}),
+body:"<p>Foto dokumen, plat nomor, atau daun sering terambil miring. Di lain waktu kita perlu memperbesar satu bagian kecil untuk dianalisis.</p><p>Semua itu adalah <b>transformasi geometri</b>: nilai piksel tetap, posisinya yang berubah. Pertanyaannya, nilai apa yang diisi ke posisi yang tidak jatuh tepat di grid piksel?</p>",key:"Transformasi intensitas mengubah nilai. Transformasi geometri mengubah posisi, dan hampir selalu butuh interpolasi.",
+code:()=>LOAD+`
+
+h, w = img.shape[:2]
+M = cv2.getRotationMatrix2D((w / 2, h / 2), 12, 1.0)   # sudut 12°, skala 1
+miring = cv2.warpAffine(img, M, (w, h))`},
+{s:"Konsep",t:"Translasi",hist:null,loupe:[72,118],ctl:[{id:"tx",l:"Geser x (tx)",min:-120,max:120,step:1,v:40,f:v=>v+" px"},{id:"ty",l:"Geser y (ty)",min:-120,max:120,step:1,v:-25,f:v=>v+" px"}],view:(im,v)=>({out:warp(im,(x,y)=>[x-v.tx,y-v.ty],"nn","zero"),stats:["M = [[1, 0, "+v.tx+"], [0, 1, "+v.ty+"]]"]}),
+body:"<p>Translasi menggeser semua piksel sejauh <code>(tx, ty)</code>. Dalam bentuk matriks affine 2 × 3:</p><p><code>[[1, 0, tx], [0, 1, ty]]</code></p><p>Bagian yang keluar dari bingkai hilang. Bagian yang kosong diisi hitam. Ukuran keluaran tetap 256 × 256, karena kita yang menentukannya di <code>warpAffine</code>.</p>",key:"Rotasi, skala, dan geser bisa ditulis sebagai satu matriks 2 × 3. Menggabungkan transformasi = mengalikan matriksnya.",
+code:v=>`tx, ty = ${v.tx}, ${v.ty}
+M = np.float32([[1, 0, tx], [0, 1, ty]])
+geser = cv2.warpAffine(img, M, (w, h))`},
+{s:"Konsep",t:"Rotasi terhadap pusat",hist:null,loupe:[72,118],ctl:[{id:"a",l:"Sudut",min:-180,max:180,step:1,v:30,f:v=>v+"°"},{id:"s",l:"Skala",min:.4,max:1.6,step:.05,v:1,f:v=>fx(v)}],view:(im,v)=>({out:warp(im,rotInv(v.a,v.s),"bl","zero"),stats:["pusat (128, 128)","sudut "+v.a+"°, skala "+fx(v.s)]}),
+body:"<p>Rotasi dilakukan terhadap titik pusat, bukan terhadap pojok kiri atas. <code>getRotationMatrix2D</code> menggabungkan tiga langkah: geser pusat ke titik asal, putar dan skala, lalu geser kembali.</p><p>Di OpenCV, sudut positif berarti berlawanan arah jarum jam. Perhatikan pojok-pojok yang terpotong dan area hitam yang muncul.</p>",key:"Rotasi dengan ukuran keluaran tetap pasti memotong pojok. Kalau pojok penting, perbesar ukuran keluaran atau kecilkan skala.",
+code:v=>`M = cv2.getRotationMatrix2D((w / 2, h / 2), ${v.a}, ${fx(v.s).replace(",",".")})
+putar = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_LINEAR)
+print(M)   # matriks 2x3 hasil gabungan geser-putar-geser`},
+{s:"Konsep",t:"Forward vs inverse mapping",hist:null,loupe:[128,128],ctl:[{id:"m",l:"Cara memetakan",opt:[["f","Forward: piksel asal → tujuan"],["i","Inverse: piksel tujuan ← asal"]],v:"f"},{id:"s",l:"Skala",min:1,max:2,step:.05,v:1.5,f:v=>fx(v)}],view:(im,v)=>{if(v.m==="f"){const r=fwdMap(im,20,v.s);return{out:r.o,stats:[r.holes.toLocaleString("id-ID")+" piksel bolong"]}}return{out:warp(im,rotInv(20,v.s),"nn","zero"),stats:["0 piksel bolong"]}},
+body:"<p><b>Forward mapping</b>: untuk tiap piksel asal, hitung ke mana ia pindah. Saat diperbesar atau diputar, beberapa piksel tujuan tidak pernah kebagian. Hasilnya bintik-bintik hitam.</p><p><b>Inverse mapping</b>: untuk tiap piksel tujuan, tanyakan \"aku berasal dari mana?\" lalu ambil nilainya. Setiap piksel tujuan pasti terisi. Inilah yang dilakukan <code>warpAffine</code>.</p>",key:"Selalu bekerja dari citra tujuan ke citra asal. Koordinat asal yang tidak bulat diserahkan ke interpolasi.",
+code:v=>`# inverse mapping manual (sama dengan yang dilakukan warpAffine)
+M = cv2.getRotationMatrix2D((w / 2, h / 2), 20, ${fx(v.s).replace(",",".")})
+Minv = cv2.invertAffineTransform(M)
+yy, xx = np.mgrid[0:h, 0:w]
+sx = Minv[0, 0] * xx + Minv[0, 1] * yy + Minv[0, 2]
+sy = Minv[1, 0] * xx + Minv[1, 1] * yy + Minv[1, 2]
+hasil = cv2.remap(img, sx.astype(np.float32), sy.astype(np.float32), cv2.INTER_NEAREST)`},
+{s:"Konsep",t:"Nearest neighbor vs bilinear",hist:null,loupe:[128,128],ctl:[{id:"z",l:"Perbesaran",min:2,max:12,step:1,v:6,f:v=>v+"×"},{id:"i",l:"Interpolasi",opt:[["nn","Nearest neighbor"],["bl","Bilinear"]],v:"nn"}],view:(im,v)=>{const cx=74,cy=110;return{out:warp(im,(x,y)=>[cx+(x-128)/v.z,cy+(y-128)/v.z],v.i,"rep"),lb:"Diperbesar "+v.z+"× (area apel)",stats:["potongan "+Math.round(256/v.z)+" × "+Math.round(256/v.z)+" px",v.i==="nn"?"1 tetangga terdekat":"4 tetangga, rata-rata berbobot"]}},
+body:"<p>Saat diperbesar, koordinat asal seperti <code>(73,4; 109,7)</code> jatuh di antara piksel.</p><ul><li><b>Nearest neighbor</b> mengambil piksel terdekat. Cepat, nilai asli terjaga, tapi bergerigi.</li><li><b>Bilinear</b> merata-rata 4 tetangga berdasarkan jaraknya. Halus, tapi muncul nilai baru yang tidak ada di citra asli dan tepian jadi kabur.</li></ul>",key:"Untuk mask atau citra label, pakai nearest neighbor agar tidak muncul nilai \"setengah objek\". Untuk foto, bilinear biasanya lebih enak dilihat.",
+code:v=>`z = ${v.z}
+s = 256 // z
+potong = img[110 - s // 2: 110 + s // 2, 74 - s // 2: 74 + s // 2]
+besar = cv2.resize(potong, (256, 256), interpolation=${INTERP[v.i]})`},
+{s:"Kasus",t:"Rasio aspek yang rusak",hist:null,loupe:[128,128],ctl:[{id:"m",l:"Ubah ke 16:10 (256 × 160) dengan cara",opt:[["paksa","Paksa ke ukuran tujuan"],["letter","Letterbox (skala sama, beri tepi)"],["crop","Crop tengah (skala sama, potong)"]],v:"paksa"}],view:(im,v)=>{const box=(x,y)=>y>=48&&y<208;let f,b=box;if(v.m==="paksa")f=(x,y)=>[x,(y-48)*256/160];else if(v.m==="letter"){const k=160/256;f=(x,y)=>[(x-48)/k,(y-48)/k];b=(x,y)=>box(x,y)&&x>=48&&x<208}else f=(x,y)=>[x,y];return{out:warp(im,f,"bl","zero",b),stats:[v.m==="paksa"?"objek gepeng":v.m==="letter"?"bentuk utuh, ada tepi":"bentuk utuh, atas-bawah terpotong"]}},
+body:"<p>Banyak model dan tampilan meminta ukuran tetap, misalnya 256 × 160. Memaksa citra persegi ke ukuran itu membuat apel jadi lonjong. Fitur bentuk seperti rasio panjang-lebar langsung salah.</p><p>Dua cara aman: <b>letterbox</b> (skala sama di kedua sumbu, sisa diberi tepi) atau <b>crop</b> (skala sama, bagian luar dipotong).</p>",key:"Jika bentuk objek penting, jangan pernah mengubah ukuran dengan skala x dan y yang berbeda.",
+code:v=>v.m==="paksa"?`paksa = cv2.resize(img, (256, 160))      # rasio aspek rusak`:v.m==="letter"?`k = min(256 / w, 160 / h)
+kecil = cv2.resize(img, (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
+kanvas = np.zeros((160, 256, 3), np.uint8)
+y0, x0 = (160 - kecil.shape[0]) // 2, (256 - kecil.shape[1]) // 2
+kanvas[y0:y0 + kecil.shape[0], x0:x0 + kecil.shape[1]] = kecil`:`y0 = (h - 160) // 2
+crop = img[y0:y0 + 160, :]                # skala tetap, atas-bawah dipotong`},
+{s:"Kasus",t:"Apa yang ada di luar citra?",hist:null,loupe:[10,10],ctl:[{id:"b",l:"Mode batas",opt:BOPT,v:"zero"}],view:(im,v)=>({out:warp(im,rotInv(30,.7),"bl",v.b),stats:[BORDER[v.b]]}),
+body:"<p>Saat diputar 30° dan diperkecil, sebagian piksel tujuan menanyakan koordinat di luar citra asal. Jawabannya bergantung pada <b>mode batas</b>:</p><ul><li><b>Konstan</b>: isi dengan satu nilai, biasanya hitam.</li><li><b>Replicate</b>: ulangi piksel paling tepi, sehingga muncul garis-garis memanjang.</li><li><b>Reflect 101</b>: pantulkan citra seperti cermin.</li></ul><p>Pilihan yang sama akan muncul lagi minggu depan sebagai <i>padding</i> pada konvolusi.</p>",key:"Area batas yang diisi bukan data asli. Jangan ikutkan area itu saat menghitung statistik atau mengevaluasi hasil.",
+code:v=>`M = cv2.getRotationMatrix2D((w / 2, h / 2), 30, 0.7)
+hasil = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_LINEAR,
+                       borderMode=${BORDER[v.b]})`},
+{s:"Rekap",t:"Daftar periksa geometri",hist:null,loupe:[128,128],view:im=>({out:warp(im,rotInv(-12,1.15),"bl","ref"),stats:["inverse mapping + bilinear + reflect"]}),
+body:"<ul><li>Transformasi affine = matriks 2 × 3; gabungkan dengan perkalian.</li><li>Gunakan <b>inverse mapping</b> agar tidak ada piksel bolong.</li><li><b>Nearest</b> untuk mask dan label, <b>bilinear</b> untuk foto, <code>INTER_AREA</code> untuk memperkecil.</li><li>Jaga <b>rasio aspek</b>; pilih mode <b>batas</b> dengan sadar.</li></ul><p>Tugas: luruskan dan potong satu citra miring, lalu bandingkan nearest dan bilinear pada perbesaran 4× dan 8×.</p>",key:"Setiap kali posisi piksel berubah, tanyakan dua hal: nilai baru diambil dari mana, dan bagaimana dengan yang di luar batas?",
+code:()=>`def luruskan(img, sudut, skala=1.0, interp=cv2.INTER_LINEAR, batas=cv2.BORDER_REFLECT_101):
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), sudut, skala)
+    return cv2.warpAffine(img, M, (w, h), flags=interp, borderMode=batas)`}]},
+5:{title:"Konvolusi & Filter Spasial",min:18,lvl:"Menengah",src:"scene",gray:true,nb:"PCD_Minggu05_Konvolusi_dan_Filter_Spasial.ipynb",
+lede:"Satu kernel kecil yang digeser ke seluruh citra bisa menghaluskan, menajamkan, atau mencari tepi. Lihat perhitungannya satu piksel demi satu piksel.",
+learn:["Kernel dan operasi konvolusi","Perhitungan satu piksel secara manual","Padding dan efeknya di tepi","Mean, Gaussian, dan pengaruh ukuran kernel","Sharpening (unsharp mask) dan risikonya"],
+steps:[
+{s:"Masalah",t:"Halus atau tajam?",hist:"gray",loupe:[72,118],view:im=>{const p=F32(gray(im));return{out:fromGray(toU8(sep(p,gaussK(2),"ref"))),lb:"Dihaluskan (Gaussian σ = 2)",stats:["satu operasi, banyak kegunaan"]}},
+body:"<p>Kadang kita ingin citra lebih <b>halus</b> agar noise kecil hilang sebelum threshold. Kadang ingin lebih <b>tajam</b> agar teks atau tepi daun lebih jelas.</p><p>Keduanya dikerjakan dengan cara yang sama: setiap piksel baru dihitung dari <b>tetangganya</b>. Yang membedakan hanya bobotnya, yaitu kernel.</p>",key:"Transformasi titik hanya melihat satu piksel. Filter spasial melihat lingkungannya.",
+code:()=>LOAD+`
+
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+halus = cv2.GaussianBlur(gray, (0, 0), 2)    # ukuran kernel dihitung dari sigma`},
+{s:"Konsep",t:"Kernel dan perhitungan satu piksel",hist:"gray",loupe:[86,92],ctl:[{id:"p",l:"Preset kernel",opt:[["id","Identitas"],["mean","Mean 3 × 3"],["gauss","Gaussian 3 × 3"],["sharp","Sharpen"],["tepi","Laplacian (tepi)"]],v:"mean",kp:"k"},{id:"k",l:"Bobot kernel (bisa diubah)",kern:true,v:PRE.mean}],
+view:(im,v)=>{const L=gray(im),p=F32(L),o=conv3(p,v.k,"ref");const sum=v.k.reduce((a,b)=>a+b,0);return{out:fromGray(toU8(o)),stats:["jumlah bobot = "+kfmt(sum),"terpotong "+clipPct(o)],calc:(x,y)=>{let s=0,rows=[];for(let j=-1;j<=1;j++){const r=[];for(let i=-1;i<=1;i++){const f=L[bix(y+j,S,"ref")*S+bix(x+i,S,"ref")],w=v.k[(j+1)*3+i+1];s+=w*f;r.push(kfmt(w)+"×"+f)}rows.push(r.join(" + "))}return`<b>Piksel (x=${x}, y=${y})</b><br>${rows.join(" +<br>")}<br>= <b>${fx(s,1)}</b> → disimpan ${Math.max(0,Math.min(255,Math.round(s)))}`}}},
+body:"<p>Kernel 3 × 3 diletakkan di atas satu piksel. Setiap bobot dikalikan dengan piksel di bawahnya, lalu semuanya dijumlahkan. Hasilnya menjadi nilai piksel baru. Kotak hitungan di bawah citra menunjukkan rinciannya. Arahkan kursor untuk memilih piksel.</p><p>Ubah bobotnya sendiri. Jika <b>jumlah bobot = 1</b>, kecerahan rata-rata terjaga. Jika jumlahnya 0, seperti pada kernel tepi, area datar menjadi hitam.</p>",key:"cv2.filter2D sebenarnya menghitung korelasi (kernel tidak dibalik). Untuk kernel simetris, korelasi dan konvolusi hasilnya sama.",
+code:v=>`K = np.array([[${v.k.slice(0,3).map(kfmt).join(", ")}],
+              [${v.k.slice(3,6).map(kfmt).join(", ")}],
+              [${v.k.slice(6,9).map(kfmt).join(", ")}]], np.float32)
+hasil = cv2.filter2D(gray.astype(np.float32), -1, K)   # hitung di float
+hasil = np.clip(hasil, 0, 255).astype(np.uint8)
+
+y, x = 92, 86   # cek satu piksel secara manual
+blok = gray[y - 1:y + 2, x - 1:x + 2].astype(np.float32)
+print((blok * K).sum())`},
+{s:"Konsep",t:"Padding: tetangga di luar citra",hist:"gray",loupe:[2,2],ctl:[{id:"b",l:"Padding",opt:BOPT,v:"zero"}],view:(im,v)=>{const p=F32(gray(im));return{out:fromGray(toU8(sep(p,boxK(15),v.b))),lb:"Mean 15 × 15",stats:[BORDER[v.b]]}},
+body:"<p>Piksel di tepi tidak punya tetangga lengkap. Kernel 15 × 15 di pojok kiri atas butuh 7 baris dan 7 kolom di luar citra.</p><p>Dengan <b>padding nol</b>, tetangga khayalan itu bernilai hitam sehingga tepi citra menjadi gelap. Pilih <b>replicate</b> atau <b>reflect</b>, lalu bandingkan pinggiran citranya.</p>",key:"Padding nol menambah \"objek hitam\" palsu di tepi. Bawaan OpenCV adalah REFLECT_101, dan biasanya itu pilihan yang aman.",
+code:v=>`hasil = cv2.blur(gray, (15, 15), borderType=${BORDER[v.b]})`},
+{s:"Konsep",t:"Mean dan ukuran kernel",hist:"gray",loupe:[86,92],ctl:[{id:"n",l:"Ukuran kernel",min:1,max:10,step:1,v:3,f:v=>(2*v+1)+" × "+(2*v+1)}],view:(im,v)=>{const n=2*v.n+1,p=F32(gray(im));return{out:fromGray(toU8(sep(p,boxK(n),"ref"))),stats:["mean "+n+" × "+n,(n*n)+" piksel dirata-rata"]}},
+body:"<p>Filter <b>mean</b> mengganti setiap piksel dengan rata-rata tetangganya. Semua bobot sama: <code>1/n²</code>.</p><p>Semakin besar kernel, semakin halus hasilnya, tapi detail ikut hilang. Apel kecil berukuran sekitar 12 piksel mulai menyatu dengan daun saat kernel melewati ukuran itu.</p>",key:"Pilih ukuran kernel berdasarkan ukuran detail terkecil yang ingin dipertahankan.",
+code:v=>`hasil = cv2.blur(gray, (${2*v.n+1}, ${2*v.n+1}))`},
+{s:"Konsep",t:"Gaussian: bobot menurun dari pusat",hist:"gray",loupe:[86,92],ctl:[{id:"t",l:"Filter",opt:[["g","Gaussian"],["m","Mean (ukuran sama)"]],v:"g"},{id:"s",l:"Sigma σ",min:.5,max:6,step:.25,v:2.5,f:v=>fx(v)}],view:(im,v)=>{const n=2*Math.ceil(3*v.s)+1,p=F32(gray(im)),k=v.t==="g"?gaussK(v.s,n):boxK(n);return{out:fromGray(toU8(sep(p,k,"ref"))),stats:["kernel "+n+" × "+n,v.t==="g"?"bobot pusat "+fx(k[(n-1)/2]**2*100,1)+"%":"semua bobot sama"]}},
+body:"<p>Gaussian memberi bobot terbesar pada pusat dan makin kecil ke tepi, mengikuti kurva lonceng dengan lebar <b>σ</b>. Ukuran kernel biasanya sekitar <code>6σ + 1</code>.</p><p>Bandingkan dengan mean berukuran sama. Mean menghasilkan efek kotak-kotak di sekitar tepi yang kontras, Gaussian lebih alami. Gaussian juga <b>separable</b>: kernel 2D bisa dipecah menjadi dua kernel 1D, sehingga jauh lebih cepat.</p>",key:"Gaussian adalah pilihan bawaan untuk menghaluskan. Tuliskan σ, bukan hanya ukuran kernel, di laporan.",
+code:v=>v.t==="g"?`sigma = ${fx(v.s).replace(",",".")}
+hasil = cv2.GaussianBlur(gray, (0, 0), sigma)   # (0, 0) = ukuran dari sigma
+k1 = cv2.getGaussianKernel(${2*Math.ceil(3*v.s)+1}, sigma)
+print(k1.ravel().round(3))`:`hasil = cv2.blur(gray, (${2*Math.ceil(3*v.s)+1}, ${2*Math.ceil(3*v.s)+1}))`},
+{s:"Konsep",t:"Sharpening: unsharp mask",hist:"gray",loupe:[86,92],ctl:[{id:"a",l:"Kekuatan k",min:0,max:3,step:.1,v:1.2,f:v=>fx(v,1)},{id:"s",l:"Sigma blur",min:.5,max:4,step:.25,v:1.5,f:v=>fx(v)}],view:(im,v)=>{const p=F32(gray(im)),b=sep(p,gaussK(v.s),"ref"),o=p.map((x,i)=>x+v.a*(x-b[i]));return{out:fromGray(toU8(o)),stats:["g = f + "+fx(v.a,1)+"·(f − blur)","terpotong "+clipPct(o)]}},
+body:"<p>Cara menajamkan yang paling umum justru memakai blur. <code>f − blur(f)</code> menyisakan detail halus saja. Detail itu dikalikan <b>k</b> lalu ditambahkan kembali ke citra asli.</p><p>Namanya <i>unsharp mask</i>, dari teknik kamar gelap fotografi. Dengan k = 1 sampai 1,5, tepi daun dan rumah tampak lebih tegas.</p>",key:"Sharpening tidak menambah informasi. Ia hanya memperbesar perbedaan yang sudah ada, termasuk noise.",
+code:v=>`k, sigma = ${fx(v.a,1).replace(",",".")}, ${fx(v.s).replace(",",".")}
+f = gray.astype(np.float32)
+blur = cv2.GaussianBlur(f, (0, 0), sigma)
+tajam = np.clip(f + k * (f - blur), 0, 255).astype(np.uint8)`},
+{s:"Kasus",t:"Halo dan noise yang ikut tajam",src:"koin",hist:"gray",loupe:[60,36],ctl:[{id:"a",l:"Kekuatan k",min:0,max:4,step:.1,v:3,f:v=>fx(v,1)}],view:(im,v)=>{const p=F32(gray(im)),b=sep(p,gaussK(2),"ref"),o=p.map((x,i)=>x+v.a*(x-b[i]));return{out:fromGray(toU8(o)),stats:["terpotong "+clipPct(o),"lihat tepi koin & latar"]}},
+body:"<p>Dengan k = 3, setiap koin dikelilingi <b>halo</b>: cincin gelap di luar dan cincin terang di dalam tepinya. Latar yang tadinya halus menjadi berbintik karena noise ikut diperkuat.</p><p>Jika setelah ini kamu melakukan threshold, halo bisa terbaca sebagai objek tambahan. Arahkan kaca pembesar ke tepi atas koin kiri atas.</p>",key:"Menajamkan sebelum segmentasi sering merugikan. Jika perlu, haluskan dulu, baru tajamkan seperlunya.",
+code:v=>`f = gray.astype(np.float32)
+tajam = f + ${fx(v.a,1).replace(",",".")} * (f - cv2.GaussianBlur(f, (0, 0), 2))
+print("terpotong:", ((tajam < 0) | (tajam > 255)).mean())`},
+{s:"Rekap",t:"Memilih kernel",hist:"gray",loupe:[86,92],view:im=>{const p=F32(gray(im)),b=sep(p,gaussK(1.5),"ref");return{out:fromGray(toU8(p.map((x,i)=>x+(x-b[i])))),stats:["unsharp k = 1, σ = 1,5"]}},
+body:"<ul><li>Konvolusi = jumlah berbobot tetangga. Jumlah bobot 1 menjaga kecerahan.</li><li>Hitung di <b>float</b>, lalu <code>np.clip</code>.</li><li><b>Mean</b> sederhana, <b>Gaussian</b> lebih alami dan separable.</li><li>Ukuran kernel ditentukan oleh detail terkecil yang ingin dijaga.</li><li><b>Unsharp mask</b> untuk menajamkan; awasi halo, noise, dan clipping.</li></ul><p>Tugas: terapkan mean dan Gaussian dengan tiga ukuran, satu sharpening, lalu hitung satu piksel secara manual dan cocokkan dengan hasil OpenCV.</p>",key:"Setiap filter adalah kompromi antara menghilangkan yang tidak diinginkan dan menjaga yang penting.",
+code:()=>`for n in [3, 7, 15]:
+    print(n, cv2.blur(gray, (n, n))[92, 86], cv2.GaussianBlur(gray, (n, n), 0)[92, 86])`}]},
+6:{title:"Noise & Restorasi",min:18,lvl:"Menengah",src:"scene",gray:true,nb:"PCD_Minggu06_Noise_dan_Restorasi.ipynb",
+lede:"Karena citranya sintetis, kita tahu persis seperti apa citra bersihnya. Itu membuat kita bisa mengukur seberapa baik setiap filter memulihkannya.",
+learn:["Model noise Gaussian dan salt-and-pepper","Membuat noise sintetis untuk eksperimen","Mean vs median untuk jenis noise berbeda","Tarik-ulur antara mengurangi noise dan menjaga detail","PSNR: berguna, tapi bukan kualitas yang dilihat mata"],
+steps:[
+{s:"Masalah",t:"Citra bersih sebagai acuan",hist:"gray",loupe:[86,92],view:im=>({out:im,la:"Acuan bersih",lb:"Acuan bersih",stats:["acuan tersedia (sintetis)"]}),
+body:"<p>Foto dari kamera murah di tempat gelap, hasil scan, atau sinyal yang terganggu selalu membawa <b>noise</b>. Untuk menilai filter secara adil, kita butuh citra <b>acuan</b> yang bersih.</p><p>Di dunia nyata acuan jarang ada. Karena itu eksperimen sering memakai cara ini: ambil citra bersih, tambahkan noise sintetis dengan parameter yang diketahui, lalu pulihkan dan bandingkan.</p>",key:"Eksperimen noise sintetis membuat perbandingan bisa diulang: jenis noise, parameter, dan seed dicatat.",
+code:()=>LOAD+`
+
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)   # acuan bersih
+rng = np.random.default_rng(0)                  # seed tetap agar bisa diulang`},
+{s:"Konsep",t:"Noise Gaussian",hist:"gray",loupe:[40,40],ctl:[{id:"s",l:"Simpangan baku σ",min:2,max:50,step:1,v:20,f:v=>v}],view:(im,v)=>{const L=gray(im),N=gNoise(L,v.s);return{out:fromGray(N),la:"Acuan bersih",lb:"Ber-noise Gaussian",stats:["PSNR "+psnr(L,N),"MSE "+mse(L,N)]}},
+body:"<p>Noise Gaussian menambahkan angka acak kecil ke <b>setiap</b> piksel, dengan rata-rata 0 dan simpangan baku σ. Bentuknya seperti pasir halus yang menutupi seluruh citra.</p><p>Lihat histogramnya: setiap puncak melebar. Semakin besar σ, semakin rendah <b>PSNR</b> (dalam dB), yaitu ukuran kemiripan dengan acuan.</p>",key:"Noise Gaussian mengenai semua piksel sedikit-sedikit. Ia cocok dilawan dengan rata-rata.",
+code:v=>`sigma = ${v.s}
+noisy = np.clip(gray + rng.normal(0, sigma, gray.shape), 0, 255).astype(np.uint8)
+print("PSNR:", cv2.PSNR(gray, noisy))`},
+{s:"Konsep",t:"Noise salt-and-pepper",hist:"gray",loupe:[40,40],ctl:[{id:"p",l:"Kepadatan",min:1,max:30,step:1,v:8,f:v=>v+"%"}],view:(im,v)=>{const L=gray(im),N=spNoise(L,v.p/100);return{out:fromGray(N),la:"Acuan bersih",lb:"Salt & pepper "+v.p+"%",stats:["PSNR "+psnr(L,N),"MSE "+mse(L,N)]}},
+body:"<p>Salt-and-pepper mengganti <b>sebagian kecil</b> piksel dengan hitam pekat (0) atau putih pekat (255). Penyebabnya bisa piksel sensor yang rusak atau kesalahan transmisi.</p><p>Piksel lain tidak tersentuh sama sekali. Perhatikan histogram: muncul dua tiang di ujung 0 dan 255.</p>",key:"Salt-and-pepper adalah nilai ekstrem yang jarang. Ia cocok dilawan dengan statistik yang tahan pencilan.",
+code:v=>`p = ${v.p / 100}
+u = rng.random(gray.shape)
+sp = gray.copy()
+sp[u < p / 2] = 0
+sp[u > 1 - p / 2] = 255
+print("PSNR:", cv2.PSNR(gray, sp))`},
+{s:"Konsep",t:"Mean pada salt-and-pepper",hist:"gray",loupe:[40,40],ctl:[{id:"n",l:"Ukuran kernel",min:1,max:4,step:1,v:1,f:v=>(2*v+1)+" × "+(2*v+1)}],view:(im,v)=>{const L=gray(im),N=spNoise(L,.08),n=2*v.n+1,o=toU8(sep(F32(N),boxK(n),"ref"));return{a:fromGray(N),out:fromGray(o),la:"Ber-noise (S&P 8%)",lb:"Mean "+n+" × "+n,stats:["sebelum "+psnr(L,N),"sesudah "+psnr(L,o)]}},
+body:"<p>Filter mean merata-rata tetangga. Masalahnya, satu piksel bernilai 255 di antara piksel bernilai 80 menarik rata-ratanya naik jauh. Bintik putih tidak hilang, hanya <b>menyebar</b> menjadi noda abu-abu.</p><p>Memperbesar kernel memang menaikkan PSNR, tapi citranya makin kabur.</p>",key:"Rata-rata sangat peka terhadap pencilan. Satu nilai ekstrem merusak seluruh jendela.",
+code:v=>`hasil = cv2.blur(sp, (${2*v.n+1}, ${2*v.n+1}))
+print("PSNR sebelum:", cv2.PSNR(gray, sp), " sesudah:", cv2.PSNR(gray, hasil))`},
+{s:"Konsep",t:"Median: tahan pencilan",hist:"gray",loupe:[40,40],ctl:[{id:"n",l:"Ukuran kernel",min:1,max:3,step:1,v:1,f:v=>(2*v+1)+" × "+(2*v+1)}],view:(im,v)=>{const L=gray(im),N=spNoise(L,.08),n=2*v.n+1,o=median(N,n);return{a:fromGray(N),out:fromGray(o),la:"Ber-noise (S&P 8%)",lb:"Median "+n+" × "+n,stats:["sebelum "+psnr(L,N),"sesudah "+psnr(L,o)]}},
+body:"<p>Median mengurutkan nilai di jendela lalu mengambil nilai tengahnya. Nilai 0 dan 255 berada di ujung urutan, jadi hampir tidak pernah terpilih.</p><p>Dengan kernel 3 × 3 saja, hampir semua bintik hilang dan tepi rumah tetap tegas. Median juga tidak menciptakan nilai baru: setiap hasil adalah salah satu nilai asli di jendela.</p>",key:"Untuk salt-and-pepper, median hampir selalu lebih baik daripada mean. Mulai dari kernel terkecil.",
+code:v=>`hasil = cv2.medianBlur(sp, ${2*v.n+1})     # ukuran harus ganjil
+print("PSNR sebelum:", cv2.PSNR(gray, sp), " sesudah:", cv2.PSNR(gray, hasil))`},
+{s:"Kasus",t:"Noise Gaussian: siapa juaranya?",hist:"gray",loupe:[86,92],ctl:[{id:"f",l:"Filter",opt:[["m","Mean 5 × 5"],["g","Gaussian σ = 1,2"],["d","Median 5 × 5"]],v:"m"}],view:(im,v)=>{const L=gray(im),N=gNoise(L,20);const o=v.f==="d"?median(N,5):toU8(sep(F32(N),v.f==="m"?boxK(5):gaussK(1.2),"ref"));return{a:fromGray(N),out:fromGray(o),la:"Ber-noise Gaussian σ = 20",lb:{m:"Mean 5 × 5",g:"Gaussian σ = 1,2",d:"Median 5 × 5"}[v.f],stats:["sebelum "+psnr(L,N),"sesudah "+psnr(L,o)]}},
+body:"<p>Kini noisenya Gaussian. Bandingkan ketiga filter dengan melihat PSNR dan citranya.</p><p>Selisih ketiganya kini kurang dari 2 dB. Bandingkan dengan salt-and-pepper, di mana median unggul lebih dari 9 dB. Di citra sintetis ini median sedikit unggul karena citranya didominasi area datar. Pada foto bertekstur halus, Gaussian blur sering lebih baik. Perhatikan juga tepinya: median membuat sudut sedikit membulat.</p>",key:"Jangan berasumsi satu filter selalu menang. Kenali jenis noisenya, lalu ukur pada citramu sendiri.",
+code:v=>`noisy = np.clip(gray + rng.normal(0, 20, gray.shape), 0, 255).astype(np.uint8)
+${v.f==="m"?"hasil = cv2.blur(noisy, (5, 5))":v.f==="g"?"hasil = cv2.GaussianBlur(noisy, (0, 0), 1.2)":"hasil = cv2.medianBlur(noisy, 5)"}
+print("PSNR:", cv2.PSNR(gray, hasil))`},
+{s:"Kasus",t:"PSNR sama, mata berkata lain",hist:"gray",loupe:[86,92],ctl:[{id:"x",l:"Citra pembanding",opt:[["n","Noise Gaussian σ = 10"],["b","Kecerahan +10 tanpa noise"]],v:"n"}],view:(im,v)=>{const L=gray(im),o=v.x==="n"?gNoise(L,10):Uint8ClampedArray.from(L,x=>x+10);return{out:fromGray(o),la:"Acuan",lb:v.x==="n"?"Noise σ = 10":"Kecerahan +10",stats:["PSNR "+psnr(L,o),"MSE "+mse(L,o)]}},
+body:"<p>Kedua citra punya MSE sekitar 100 dan PSNR sekitar 28 dB. Menurut angka, kualitasnya setara.</p><p>Bagi mata, citra yang hanya sedikit lebih terang tampak sempurna, sedangkan citra ber-noise jelas terlihat kasar. PSNR menghitung selisih per piksel, bukan apa yang dirasakan orang.</p>",key:"Laporkan PSNR bersama perbandingan visual. Angka yang bagus tidak otomatis berarti citra yang bagus.",
+code:v=>`a = np.clip(gray + rng.normal(0, 10, gray.shape), 0, 255).astype(np.uint8)
+b = cv2.add(gray, 10)
+print("PSNR noise:", cv2.PSNR(gray, a), "  PSNR terang:", cv2.PSNR(gray, b))`},
+{s:"Rekap",t:"Protokol eksperimen noise",hist:"gray",loupe:[86,92],view:im=>{const L=gray(im),N=spNoise(L,.08),o=median(N,3);return{a:fromGray(N),out:fromGray(o),la:"S&P 8%",lb:"Median 3 × 3",stats:["sebelum "+psnr(L,N),"sesudah "+psnr(L,o)]}},
+body:"<ul><li>Salt-and-pepper → <b>median</b>, unggul jauh. Gaussian → Gaussian blur, mean, atau median dengan selisih kecil, jadi ukur dulu.</li><li>Kernel lebih besar = noise berkurang, detail hilang.</li><li>Catat jenis noise, parameter, dan <b>seed</b>.</li><li>Laporkan PSNR <b>dan</b> perbandingan visual.</li><li>Jangan memilih parameter terbaik dengan citra uji yang sama yang dipakai untuk laporan akhir.</li></ul><p>Tugas: buat tabel PSNR untuk 2 jenis noise × 3 filter × 3 ukuran kernel, lalu jelaskan polanya.</p>",key:"Restorasi yang baik adalah pilihan yang bisa dipertanggungjawabkan, bukan sekadar angka tertinggi.",
+code:()=>`hasil = []
+for jenis, x in [("gauss", noisy), ("s&p", sp)]:
+    for nama, f in [("mean", lambda z, n: cv2.blur(z, (n, n))),
+                    ("gauss", lambda z, n: cv2.GaussianBlur(z, (n, n), 0)),
+                    ("median", lambda z, n: cv2.medianBlur(z, n))]:
+        for n in [3, 5, 7]:
+            hasil.append((jenis, nama, n, round(cv2.PSNR(gray, f(x, n)), 2)))`}]},
+7:{title:"Domain Frekuensi",min:20,lvl:"Menengah",src:"scene",gray:true,nb:"PCD_Minggu07_Domain_Frekuensi.ipynb",
+lede:"Setiap citra bisa ditulis sebagai jumlah gelombang. Di domain frekuensi, pola garis yang mengganggu menjadi dua titik terang yang mudah dihapus.",
+learn:["Transformasi Fourier 2D dan spektrum","Membaca posisi frekuensi rendah dan tinggi","Low-pass ideal vs Gaussian, dan efek ringing","High-pass untuk menonjolkan tepi","Notch filter untuk menghapus pola periodik"],
+steps:[
+{s:"Masalah",t:"Pola garis yang mengganggu",src:"garis",hist:null,loupe:[128,128],view:()=>{const G=grayOf("garis");return{a:fromGray(G),out:fromGray(G),la:"Citra ber-pola",lb:"Citra ber-pola",stats:["PSNR "+psnr(grayOf("scene"),G)]}},
+body:"<p>Citra ini tertutup garis-garis miring yang berulang, seperti gangguan listrik pada kamera analog atau pola moiré hasil scan.</p><p>Filter spasial biasa sulit menghapusnya. Blur cukup kuat untuk menghilangkan garis juga akan menghapus apel dan daun. Kita butuh cara melihat citra yang berbeda.</p>",key:"Gangguan yang periodik paling mudah dilawan di domain frekuensi.",
+code:()=>`gray = cv2.cvtColor(cv2.imread("citra.png"), cv2.COLOR_BGR2GRAY).astype(np.float32)
+yy, xx = np.mgrid[0:256, 0:256]
+garis = np.clip(gray + 30 * np.sin(2 * np.pi * (24 * xx + 12 * yy) / 256), 0, 255)`},
+{s:"Konsep",t:"Spektrum: peta frekuensi",hist:null,loupe:[128,128],view:im=>{const L=gray(im),f=spec(L);return{a:im,out:specImg(f),la:"Citra",lb:"Spektrum log |F|",stats:["pusat = frekuensi 0","makin jauh = makin tinggi"]}},
+body:"<p>Transformasi Fourier mengubah citra menjadi <b>spektrum</b>. Setiap titik di spektrum mewakili satu gelombang: jaraknya dari pusat menunjukkan frekuensi, arahnya menunjukkan orientasi.</p><p>Setelah <code>fftshift</code>, frekuensi 0 (kecerahan rata-rata) ada di <b>tengah</b>. Area datar seperti langit menyumbang frekuensi rendah dekat pusat. Tepi tajam dan detail halus menyumbang frekuensi tinggi di pinggir.</p>",key:"Spektrum ditampilkan dalam skala log, karena nilai di pusat jutaan kali lebih besar daripada di tepi.",
+code:()=>`F = np.fft.fftshift(np.fft.fft2(gray))
+spektrum = np.log1p(np.abs(F))
+plt.imshow(spektrum, cmap="gray")`},
+{s:"Konsep",t:"Satu gelombang, dua titik",hist:null,loupe:[128,128],src:"scene",ctl:[{id:"f",l:"Frekuensi (siklus per lebar citra)",min:1,max:60,step:1,v:8,f:v=>v},{id:"a",l:"Arah",min:0,max:175,step:5,v:30,f:v=>v+"°"}],view:(im,v)=>{const G=sinus(v.f,v.a),f=spec(G);return{a:fromGray(G),out:specImg(f),la:"Gelombang kosinus",lb:"Spektrumnya",stats:[v.f+" siklus, arah "+v.a+"°"]}},
+body:"<p>Satu gelombang kosinus murni menghasilkan tepat <b>dua titik terang</b> yang simetris terhadap pusat, ditambah titik pusat untuk kecerahan rata-ratanya.</p><p>Naikkan frekuensinya: titik menjauh dari pusat. Putar arahnya: titik ikut berputar, tegak lurus terhadap garis-garisnya.</p>",key:"Garis rapat = titik jauh dari pusat. Garis miring = titik di arah tegak lurus garis.",
+code:v=>`u, v = ${fx(v.f*Math.cos(v.a*Math.PI/180),2).replace(",",".")}, ${fx(v.f*Math.sin(v.a*Math.PI/180),2).replace(",",".")}   # komponen frekuensi x dan y
+gel = 128 + 100 * np.cos(2 * np.pi * (u * xx + v * yy) / 256)
+S = np.log1p(np.abs(np.fft.fftshift(np.fft.fft2(gel))))`},
+{s:"Konsep",t:"Low-pass ideal dan ringing",hist:null,loupe:[128,150],ctl:[{id:"d",l:"Radius potong D₀",min:4,max:120,step:1,v:22,f:v=>v}],view:(im,v)=>{const L=gray(im),f=spec(L),H=Hlp(v.d,"ideal");return{a:specImg(f,H),out:fromGray(toU8(ifilt(f,H))),la:"Spektrum × mask ideal",lb:"Hasil low-pass ideal",stats:["D₀ = "+v.d,"di luar lingkaran = 0"]}},
+body:"<p>Low-pass <b>ideal</b> mempertahankan semua frekuensi di dalam lingkaran radius D₀ dan membuang semua yang di luar, dengan batas yang tajam.</p><p>Hasilnya kabur, seperti yang diharapkan. Tapi lihat tepi rumah dan batas bukit: muncul <b>riak bergelombang</b> berulang. Ini disebut <i>ringing</i>, akibat langsung dari batas yang terlalu tajam di spektrum.</p>",key:"Batas yang tajam di satu domain menimbulkan riak di domain lainnya.",
+code:v=>`D = np.hypot(xx - 128, yy - 128)
+H = (D <= ${v.d}).astype(np.float32)               # ideal low-pass
+hasil = np.real(np.fft.ifft2(np.fft.ifftshift(F * H)))
+hasil = np.clip(hasil, 0, 255).astype(np.uint8)`},
+{s:"Konsep",t:"Low-pass Gaussian: tanpa riak",hist:null,loupe:[128,150],ctl:[{id:"d",l:"Lebar D₀",min:4,max:120,step:1,v:22,f:v=>v}],view:(im,v)=>{const L=gray(im),f=spec(L),H=Hlp(v.d,"g");return{a:specImg(f,H),out:fromGray(toU8(ifilt(f,H))),la:"Spektrum × mask Gaussian",lb:"Hasil low-pass Gaussian",stats:["D₀ = "+v.d,"batas memudar halus"]}},
+body:"<p>Mask Gaussian memudar perlahan dari pusat ke luar, tanpa batas tajam. Dengan D₀ yang sama, hasilnya kabur dengan halus dan <b>tidak ada ringing</b>.</p><p>Ini sama dengan Gaussian blur di minggu 5. Mengalikan spektrum dengan Gaussian setara dengan konvolusi citra dengan Gaussian. Itulah <b>teorema konvolusi</b>.</p>",key:"Konvolusi di domain spasial = perkalian di domain frekuensi. Pilih domain yang membuat perhitungannya lebih mudah.",
+code:v=>`H = np.exp(-(D ** 2) / (2 * ${v.d} ** 2))          # Gaussian low-pass
+hasil = np.real(np.fft.ifft2(np.fft.ifftshift(F * H)))`},
+{s:"Konsep",t:"High-pass: hanya detail",hist:null,loupe:[190,150],ctl:[{id:"d",l:"Lebar D₀",min:2,max:60,step:1,v:10,f:v=>v}],view:(im,v)=>{const L=gray(im),f=spec(L),H=Hlp(v.d,"g").map(x=>1-x);return{a:specImg(f,H),out:fromGray(toU8(ifilt(f,H).map(x=>x+128))),la:"Spektrum × (1 − Gaussian)",lb:"Hasil high-pass (+128)",stats:["area datar → abu-abu 128"]}},
+body:"<p>High-pass adalah kebalikannya: <code>H = 1 − Gaussian</code>. Frekuensi rendah dibuang, hanya tepi dan detail yang tersisa.</p><p>Hasilnya punya nilai negatif dan positif di sekitar 0, jadi ditampilkan dengan tambahan 128. Abu-abu berarti \"tidak ada perubahan\". Hasil ini bisa ditambahkan kembali ke citra asli untuk menajamkan, sama seperti unsharp mask.</p>",key:"Hasil high-pass bukan citra siap pakai. Ia adalah komponen detail yang perlu digeser atau dinormalkan untuk ditampilkan.",
+code:v=>`H = 1 - np.exp(-(D ** 2) / (2 * ${v.d} ** 2))      # Gaussian high-pass
+detail = np.real(np.fft.ifft2(np.fft.ifftshift(F * H)))
+tampil = np.clip(detail + 128, 0, 255).astype(np.uint8)`},
+{s:"Kasus",t:"Menghapus pola garis dengan notch",src:"garis",hist:null,loupe:[128,128],ctl:[{id:"r",l:"Radius notch",min:0,max:20,step:1,v:6,f:v=>v}],view:(im,v)=>{const G=grayOf("garis"),f=spec(G),p1=[128+PEAK[0],128+PEAK[1]],p2=[128-PEAK[0],128-PEAK[1]],H=Float32Array.from({length:S*S},(_,k)=>{const x=k%S,y=(k-x)/S;return Math.hypot(x-p1[0],y-p1[1])<=v.r||Math.hypot(x-p2[0],y-p2[1])<=v.r?0:1});const o=toU8(ifilt(f,H));return{a:specImg(f,H),out:fromGray(o),la:"Spektrum (dua titik dihapus)",lb:"Hasil notch filter",stats:["PSNR sebelum "+psnr(grayOf("scene"),G),"sesudah "+psnr(grayOf("scene"),o)]}},
+body:"<p>Di spektrum citra bergaris, ada dua titik sangat terang di luar pusat. Itulah gelombang pengganggu tadi: 24 siklus ke kanan dan 12 siklus ke bawah.</p><p><b>Notch filter</b> hanya menolkan dua titik itu. Geser radiusnya dari 0. Garis-garis hilang, sementara apel, daun, dan rumah tetap tajam. Radius yang terlalu besar mulai membuang detail yang asli.</p>",key:"Hapus seminimal mungkin. Notch yang kecil dan tepat sasaran lebih baik daripada blur yang besar.",
+code:v=>`Fg = np.fft.fftshift(np.fft.fft2(garis))
+H = np.ones((256, 256), np.float32)
+for (px, py) in [(128 + 24, 128 + 12), (128 - 24, 128 - 12)]:
+    H[np.hypot(xx - px, yy - py) <= ${v.r}] = 0
+bersih = np.clip(np.real(np.fft.ifft2(np.fft.ifftshift(Fg * H))), 0, 255).astype(np.uint8)
+print("PSNR:", cv2.PSNR(gray.astype(np.uint8), bersih))`},
+{s:"Rekap",t:"Spasial atau frekuensi?",hist:null,loupe:[128,128],view:im=>{const L=gray(im),f=spec(L);return{a:im,out:specImg(f),la:"Citra",lb:"Spektrum",stats:["siap untuk UTS"]}},
+body:"<ul><li>Spektrum: pusat = frekuensi rendah, tepi = frekuensi tinggi. Ditampilkan dengan <code>log1p</code> dan <code>fftshift</code>.</li><li><b>Low-pass</b> menghaluskan, <b>high-pass</b> menyisakan detail.</li><li>Mask <b>ideal</b> menimbulkan ringing; mask <b>Gaussian</b> tidak.</li><li><b>Notch</b> untuk gangguan periodik.</li><li>Konvolusi spasial = perkalian di frekuensi.</li></ul><p>Tugas: tampilkan spektrum tiga citra berbeda, bandingkan LPF ideal dan Gaussian pada D₀ yang sama, lalu hapus pola periodik dengan notch.</p>",key:"Bahan UTS: pertemuan 1–7. Pastikan kamu bisa menjelaskan mengapa sebuah hasil terlihat seperti itu, bukan hanya cara membuatnya.",
+code:()=>`def lpf(gray, D0, jenis="gauss"):
+    F = np.fft.fftshift(np.fft.fft2(gray.astype(np.float32)))
+    yy, xx = np.mgrid[0:gray.shape[0], 0:gray.shape[1]]
+    D = np.hypot(xx - gray.shape[1] / 2, yy - gray.shape[0] / 2)
+    H = (D <= D0).astype(np.float32) if jenis == "ideal" else np.exp(-D ** 2 / (2 * D0 ** 2))
+    return np.clip(np.real(np.fft.ifft2(np.fft.ifftshift(F * H))), 0, 255).astype(np.uint8)`}]}});
+IMG.garis=fromGray(grayOf("garis"));NAMES.garis="Pemandangan + pola garis";
+
+const CUR=[["Sebelum UTS",[[1],[2],[3],[4],[5],[6],[7],[8,"UTS: Latihan Interpretasi","Soal interpretasi hasil untuk pertemuan 1–7."]]],
+["Sesudah UTS",[[9,"Deteksi Tepi","Gradien, Sobel, Canny, threshold, dan pengaruh noise."],[10,"Segmentasi","Threshold global dan adaptif, Otsu, segmentasi warna, kualitas mask."],[11,"Morfologi","Erosi, dilasi, opening, closing, structuring element."],[12,"Pelabelan & Fitur","Connected components, area, centroid, perimeter, menghitung objek."],[13,"Evaluasi Hasil","Baseline, MSE/PSNR, IoU/Dice, dan batas penggunaan metrik."],[14,"Merancang Pipeline","Dataset, izin, baseline, parameter, ground truth, protokol evaluasi."],[15,"Demo & Analisis Kegagalan","Perbandingan hasil, analisis kegagalan, dokumentasi."],[16,"UAS: Latihan Interpretasi","Kasus baru, pilihan metode, dan validitas evaluasi."]]]];
+const META={};CUR.forEach(([g,ls])=>ls.forEach(l=>{META[l[0]]={g,title:LESSONS[l[0]]?.title||l[1],desc:l[2],ready:!!LESSONS[l[0]]}}));
+
+/* ---------- state ---------- */
+let done={};try{done=JSON.parse(localStorage.getItem("kelas-pcd-selesai")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("kelas-pcd-selesai",JSON.stringify(done))}catch(e){}};
+const $=s=>document.querySelector(s);
+let wk=1,L=null,si=0,vals={},srcSel=null,res=null,orig=null,lp=[128,128];
+
+function renderSide(){const q=$("#q").value.trim().toLowerCase();
+$("#side").innerHTML=CUR.map(([g,ls])=>{const it=ls.map(([n])=>{const m=META[n];if(q&&!(m.title+" "+(m.desc||"")+" minggu "+n).toLowerCase().includes(q))return"";
+return`<a href="#minggu-${n}" class="${n===wk?"on":""}"><b>${n}</b>${m.title}${m.ready?(done[n]?'<small class="ok">✓</small>':`<small>${LESSONS[n].min} mnt</small>`):"<small>segera</small>"}</a>`}).join("");return it?`<div class="grp"><h3>${g}</h3>${it}</div>`:""}).join("")||'<p class="crumb">Tidak ada pertemuan yang cocok.</p>';
+$("#prog").textContent=Object.keys(done).length+" dari "+Object.keys(LESSONS).length+" pertemuan selesai"}
+
+function srcImg(){const st=L.steps[si];let k=st.src||srcSel||L.src;if(k==="foto"&&!IMG.foto)k=L.src;let im=IMG[k];if(L.gray&&!isGray(im))im=fromGray(gray(im));return{k,im}}
+
+function renderLesson(){
+main.innerHTML=`<div class="crumb">${META[wk].g} · Pertemuan ${wk}</div>
+<div class="head"><h1>${L.title}</h1><div class="chips"><span class="chip">${L.min} menit</span><span class="chip">${L.lvl}</span><span class="chip">${L.steps.length} langkah</span></div></div>
+<p class="lede">${L.lede}</p>
+<div class="work"><div class="viewer">
+<div class="vbar"><label for="src">Citra</label><select id="src"></select><label class="up">Unggah foto<input type="file" id="file" accept="image/*"></label><span id="srcnote" style="color:#b9bfc8"></span></div>
+<div class="pair"><div class="pane"><span id="lA">Asli</span><canvas class="img" id="cA" width="256" height="256" aria-label="Citra asli"></canvas></div><div class="pane"><span id="lB">Hasil</span><canvas class="img" id="cB" width="256" height="256" aria-label="Citra hasil"></canvas></div></div>
+<div class="stats" id="stats"></div><div class="calc" id="calc"></div>
+<div class="lower"><div class="hist" id="hist"><svg id="hsvg"></svg></div><div class="loupe"><span id="lpt">Kaca pembesar</span><div class="lg" id="lg"></div></div></div>
+</div>
+<section class="panel" aria-live="polite"><div class="ph"><span class="tag" id="tag"></span><span id="cnt"></span></div><h2 id="st"></h2><div class="body" id="bd"></div><div class="ctl" id="ctl"></div><div class="key"><b>Ide kunci</b><span id="ky"></span></div>
+<div class="nav"><button id="bk">← Kembali</button><button class="nx" id="nx"></button></div><div class="hint">← → pindah langkah · arahkan kursor ke citra untuk melihat angkanya</div></section></div>
+<div class="steps" id="dots" role="tablist" aria-label="Langkah"></div>
+<div class="code"><div class="ch"><b>Kode Python untuk langkah ini</b><span style="color:var(--mute);font-size:14px">Notebook: ${L.nb}</span><button id="cp">Salin kode</button></div><pre><code id="code"></code></pre></div>
+<div class="learn"><div><h3>Yang akan kamu pelajari</h3><ul>${L.learn.map(x=>`<li>${x}</li>`).join("")}</ul></div><div><h3>Tentang citra contoh</h3><p>Semua citra contoh dibuat sintetis di dalam halaman ini, jadi bebas lisensi dan tidak memuat identitas orang. Kamu bisa mengunggah foto sendiri. Foto dipotong persegi 256 × 256 dan tidak dikirim ke mana pun.</p></div></div>`;
+$("#bk").onclick=()=>go(si-1);$("#nx").onclick=()=>si<L.steps.length-1?go(si+1):finish();
+$("#src").onchange=e=>{srcSel=e.target.value;run()};
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{IMG.foto=mk(x=>{const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,S,S)});URL.revokeObjectURL(u);srcSel="foto";run()};im.onerror=()=>{$("#srcnote").textContent="Berkas tidak bisa dibaca sebagai gambar."};im.src=u};
+$("#cp").onclick=async()=>{const t=$("#code").textContent;try{await navigator.clipboard.writeText(t);$("#cp").textContent="Tersalin ✓"}catch(e){const r=document.createRange();r.selectNodeContents($("#code"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("#cp").textContent="Tekan Ctrl+C"}setTimeout(()=>{const b=$("#cp");if(b)b.textContent="Salin kode"},1600)};
+["cA","cB"].forEach(id=>{const c=$("#"+id);const mv=e=>{const r=c.getBoundingClientRect();lp=[Math.floor((e.clientX-r.left)/r.width*S),Math.floor((e.clientY-r.top)/r.height*S)].map(v=>Math.max(0,Math.min(S-1,v)));loupe(id==="cA"?orig:res,id==="cA"?"asli":"hasil");showCalc()};c.addEventListener("pointermove",mv);c.addEventListener("pointerdown",mv)});
+new ResizeObserver(()=>drawHist()).observe($("#hist"));
+go(0)}
+
+function go(i){si=Math.max(0,Math.min(L.steps.length-1,i));const st=L.steps[si];vals={};
+(st.ctl||[]).forEach(c=>vals[c.id]=c.kern?[...c.v]:c.v);
+$("#tag").textContent=st.s;$("#tag").className="tag t-"+st.s;$("#cnt").textContent=`Langkah ${si+1} dari ${L.steps.length}`;
+$("#st").textContent=st.t;$("#bd").innerHTML=st.body;$("#ky").textContent=st.key;
+$("#bk").disabled=si===0;const nx=L.steps[si+1];$("#nx").textContent=nx?`Lanjut: ${nx.t} →`:"Selesai ✓";
+const ctl=$("#ctl");ctl.style.display=st.ctl?"":"none";
+ctl.innerHTML=(st.ctl||[]).map(c=>c.kern?`<div class="kl"><span>${c.l}</span><div class="kern" id="k_${c.id}">${c.v.map((w,i)=>`<input type="number" step="any" inputmode="decimal" data-i="${i}" value="${+w.toFixed(4)}" aria-label="bobot ${i+1}">`).join("")}</div></div>`:c.opt?`<label>${c.l}<select id="k_${c.id}">${c.opt.map(([v,t])=>`<option value="${v}" ${v===c.v?"selected":""}>${t}</option>`).join("")}</select></label>`:`<label><span>${c.l}<output id="o_${c.id}">${c.f(c.v)}</output></span><input type="range" id="k_${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.v}"></label>`).join("");
+(st.ctl||[]).forEach(c=>{const el=$("#k_"+c.id);if(c.kern){el.querySelectorAll("input").forEach(inp=>inp.oninput=()=>{vals[c.id][+inp.dataset.i]=parseFloat(inp.value)||0;run()});return}
+if(c.kp){el.oninput=()=>{vals[c.id]=el.value;vals[c.kp]=[...PRE[el.value]];$("#k_"+c.kp).querySelectorAll("input").forEach((inp,i)=>inp.value=+vals[c.kp][i].toFixed(4));run()};return}
+el.oninput=()=>{vals[c.id]=c.opt?el.value:+el.value;if(!c.opt)$("#o_"+c.id).textContent=c.f(vals[c.id]);run()}});
+$("#dots").innerHTML=L.steps.map((x,k)=>`<button role="tab" aria-selected="${k===si}" class="${k===si?"cur":k<si?"done":""}" data-k="${k}"><i>${k+1}</i><small>${x.t}</small></button>`).join("");
+$("#dots").querySelectorAll("button").forEach(b=>b.onclick=()=>go(+b.dataset.k));
+lp=st.loupe||[128,128];run()}
+
+function run(){const st=L.steps[si],{k,im}=srcImg();
+const sel=$("#src"),keys=st.src?[st.src]:[L.src,...["scene","koin","gelap"].filter(x=>x!==L.src),...(IMG.foto?["foto"]:[])];
+sel.innerHTML=keys.map(x=>`<option value="${x}" ${x===k?"selected":""}>${NAMES[x]}</option>`).join("");sel.disabled=!!st.src;
+$("#srcnote").textContent=st.src?"citra dikunci untuk langkah ini":"";
+orig=L.gray&&k==="foto"?fromGray(gray(im)):im;const r=st.view(orig,vals);res=r.out;if(r.a)orig=r.a;
+$("#lA").textContent=r.la||"Asli";$("#lB").textContent=r.lb||"Hasil";
+$("#cA").getContext("2d").putImageData(orig,0,0);$("#cB").getContext("2d").putImageData(res,0,0);
+$("#stats").innerHTML=(r.stats||[]).map(s=>`<span>${s}</span>`).join("");
+$("#hist").style.display=st.hist?"":"none";cur={hist:st.hist,T:r.T,calc:r.calc};showCalc();drawHist();
+$("#code").innerHTML=esc(st.code(vals)).replace(/(#.*)$/gm,'<span class="cm">$1</span>');loupe(res,"hasil")}
+let cur={};
+function showCalc(){const c=$("#calc");if(!c)return;if(cur.calc){c.style.display="";c.innerHTML=cur.calc(lp[0],lp[1])}else c.style.display="none"}
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+function histOf(im,ch){const h=new Array(256).fill(0),d=im.data;for(let i=0;i<d.length;i+=4)h[ch<3?d[i+ch]:Math.round(lum(d[i],d[i+1],d[i+2]))]++;return h}
+function drawHist(){const s=$("#hsvg");if(!s||!cur.hist||!res)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+const cw=cur.T?Math.min(H-28,150):0,pw=W-(cw?cw+30:0),pl=10,pr=pw-6,pt=22,pb=H-22;
+const path=(h,m)=>{let d=`M${pl} ${pb}`;h.forEach((v,i)=>{d+=`L${(pl+(pr-pl)*i/255).toFixed(1)} ${(pb-(pb-pt)*Math.min(1,v/m)).toFixed(1)}`});return d+`L${pr} ${pb}Z`};
+let o="";
+if(cur.hist==="gray"){const a=histOf(orig,3),b=histOf(res,3);const m=Math.max(...a.slice(1,255),...b.slice(1,255),1);
+o+=`<path d="${path(a,m)}" fill="none" stroke="#8b929c" stroke-width="1.5" stroke-dasharray="3 3"/><path d="${path(b,m)}" fill="#e8eaee" fill-opacity=".85"/>`;
+o+=`<text x="${pl}" y="15" fill="#b9bfc8" font-size="13">${pw>360?"Histogram: hasil (putih), asli (putus-putus)":"Histogram"}</text>`}
+else{const hs=[0,1,2].map(c=>histOf(res,c));const m=Math.max(...hs.flatMap(h=>h.slice(1,255)),1);["#ff5a52","#3ccf7f","#5b8cff"].forEach((c,i)=>{o+=`<path d="${path(hs[i],m)}" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="1.3"/>`});
+o+=`<text x="${pl}" y="15" fill="#b9bfc8" font-size="13">Histogram channel R, G, B citra hasil</text>`}
+o+=`<text x="${pl}" y="${H-5}" fill="#8b929c" font-size="12">0</text><text x="${pr}" y="${H-5}" fill="#8b929c" font-size="12" text-anchor="end">255</text>`;
+if(cw){const x0=W-cw-8,y0=pt,sz=cw-6;o+=`<rect x="${x0}" y="${y0}" width="${sz}" height="${sz}" fill="none" stroke="#3a3f47"/><line x1="${x0}" y1="${y0+sz}" x2="${x0+sz}" y2="${y0}" stroke="#3a3f47" stroke-dasharray="3 3"/>`;
+let d="";cur.T.forEach((v,i)=>{d+=(i?"L":"M")+(x0+sz*i/255).toFixed(1)+" "+(y0+sz-sz*v/255).toFixed(1)});o+=`<path d="${d}" fill="none" stroke="#ffcf5a" stroke-width="2"/><text x="${x0}" y="15" fill="#b9bfc8" font-size="13">f → g</text>`}
+s.innerHTML=o}
+
+function loupe(im,nm){if(!im)return;const [x,y]=lp,g=$("#lg");let h="";const gr=isGray(im);
+for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=Math.max(0,Math.min(S-1,x+dx)),Y=Math.max(0,Math.min(S-1,y+dy)),i=(Y*S+X)*4,d=im.data,r=d[i],gg=d[i+1],b=d[i+2];
+const t=lum(r,gg,b)>140?"#111":"#fff";h+=`<div class="${dx||dy?"":"c"}" style="background:rgb(${r},${gg},${b});color:${t}">${gr?r:r+"\n"+gg+"\n"+b}</div>`}
+g.innerHTML=h;$("#lpt").textContent=`Kaca pembesar ${nm} · x=${x}, y=${y}`}
+
+function finish(){done[wk]=1;save();renderSide();const nx=wk+1;if(LESSONS[nx])location.hash="minggu-"+nx;else $("#nx").textContent="Pertemuan selesai ✓"}
+
+function renderSoon(){const m=META[wk];main.innerHTML=`<div class="crumb">${m.g} · Pertemuan ${wk}</div><div class="head"><h1>${m.title}</h1></div><p class="lede">${m.desc}</p><div class="soon"><h2 style="margin:0 0 6px;font-size:24px">Pertemuan ini sedang disiapkan</h2><p style="margin:0 0 6px">Eksperimen interaktif dan notebooknya menyusul. Sementara itu, buka pertemuan yang sudah tersedia:</p>${Object.keys(LESSONS).map(k=>`<a href="#minggu-${k}">${k}. ${LESSONS[k].title}</a>`).join("")}</div>`}
+
+const main=$("#main");
+function route(){const m=location.hash.match(/^#minggu-(\d+)$/);wk=m&&META[+m[1]]?+m[1]:1;L=LESSONS[wk]||null;srcSel=null;res=orig=null;
+if(L)renderLesson();else renderSoon();renderSide();$("#side").classList.remove("open");window.scrollTo(0,0)}
+addEventListener("hashchange",route);
+$("#q").addEventListener("input",renderSide);
+$("#menu").onclick=()=>$("#side").classList.toggle("open");
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#q").focus();return}
+if(e.target.closest("input,select,textarea")||!L)return;if(e.key==="ArrowRight")go(si+1);else if(e.key==="ArrowLeft")go(si-1)});
+route();
+}
+</script>
+</body>
+</html>
