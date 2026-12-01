@@ -50,13 +50,13 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .tools button,.tools select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;cursor:pointer;font-size:15px}
 .tools button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 .tools .sp{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
-.gwrap{overflow:auto;max-height:560px}
+.gwrap{overflow:auto;max-height:660px}
 table.g{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%}
 .g th{position:sticky;top:0;background:var(--hd);color:var(--mute);font:600 13px "JetBrains Mono",monospace;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);padding:4px 6px;height:28px;z-index:2}
 .g th.rh{position:sticky;left:0;z-index:3;width:40px;text-align:center}
 .g td.rh{position:sticky;left:0;background:var(--hd);color:var(--mute);font:600 13px "JetBrains Mono",monospace;text-align:center;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);z-index:1;width:40px}
 .g th.hl,.g td.rh.hl{background:var(--accbg);color:var(--acc)}
-.g td.c{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);height:34px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;cursor:cell;position:relative}
+.g td.c{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);height:34px;padding:0 8px;white-space:pre;overflow:hidden;text-overflow:ellipsis;max-width:200px;cursor:cell;position:relative}
 .g td.n{text-align:right;font-variant-numeric:tabular-nums}
 .g td.e{color:var(--err);font-weight:700;text-align:center}
 .g td.b{text-align:center}
@@ -186,11 +186,19 @@ function parse(tokens){
 }
 
 /* nilai teks → angka sesuai mode (untuk input sel dan koersi) */
+const D0=Date.UTC(1899,11,30),DAY=864e5;
+const serial=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-D0)/DAY);
+const ymd=n=>{const t=new Date(D0+Math.floor(n)*DAY);return{y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate(),w:t.getUTCDay()}};
+function parseDate(x,mode){let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(x),y,mo,d;
+  if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(x);if(!m)return null;y=+m[3];if(mode==="en"){mo=+m[1];d=+m[2]}else{d=+m[1];mo=+m[2]}}
+  if(mo<1||mo>12||d<1||d>31)return null;const v=serial(y,mo,d);const c=ymd(v);return c.m===mo&&c.d===d?v:null}
+function fmtDate(n,mode){const c=ymd(n),p=v=>String(v).padStart(2,"0");return mode==="en"?`${c.m}/${c.d}/${c.y}`:`${p(c.d)}/${p(c.m)}/${c.y}`}
 function parseLiteral(s,mode){
   if(String(s).startsWith("'"))return String(s).slice(1);
   const x=String(s).trim();if(x==="")return null;
+  const dt=parseDate(x,mode);if(dt!==null)return dt;
   if(/^(TRUE|FALSE)$/i.test(x))return x.toUpperCase()==="TRUE";
-  const n=toNumberStr(x,mode);return n===null?x:n;
+  const n=toNumberStr(x,mode);return n===null?String(s):n;
 }
 function toNumberStr(x,mode){
   let s=String(x).trim(),pct=false;if(s.endsWith("%")){pct=true;s=s.slice(0,-1)}
@@ -205,6 +213,7 @@ class Sheet{
   constructor(mode="id"){this.cells={};this.mode=mode;this.cache={}}
   set(a,raw){if(raw===""||raw==null)delete this.cells[a];else this.cells[a]=String(raw);this.cache={}}
   raw(a){return this.cells[a]??""}
+  isDateLit(a){const r=this.cells[a];return r!=null&&!r.startsWith("=")&&parseDate(r.trim(),this.mode)!==null}
   value(a){if(a in this.cache){if(this.cache[a]==="__busy")return new XErr(ERR.CIRC);return this.cache[a]}
     const raw=this.cells[a];if(raw==null)return null;
     if(!raw.startsWith("=")){const v=parseLiteral(raw,this.mode);this.cache[a]=v;return v}
@@ -302,6 +311,46 @@ const FN={
   CONCAT:wrap((a,sh)=>a.map(x=>flat(sh.evalNode(x)).map(v=>txt(v,sh.mode)).join("")).join("")),
 };
 FN.CONCATENATE=FN.CONCAT;
+const nv=(a,sh)=>{const v=num(ev(a,sh),sh.mode);if(isErr(v))throw v;return v};
+const tv=(a,sh)=>{const v=ev(a,sh);if(isErr(v))throw v;return txt(v,sh.mode)};
+const opt=(a,i)=>a[i]&&a[i].t!=="blank";
+function ifsAgg(a,sh,from){const sets=[];for(let i=from;i+1<a.length;i+=2)sets.push([flat(sh.evalNode(a[i])),crit(ev(a[i+1],sh),sh.mode)]);return sets}
+Object.assign(FN,{
+  AVERAGEIFS:wrap((a,sh)=>{const s=flat(sh.evalNode(a[0])),sets=ifsAgg(a,sh,1);let t=0,n=0;s.forEach((v,j)=>{if(typeof v==="number"&&sets.every(([r,f])=>f(r[j]))){t+=v;n++}});return n?t/n:new XErr(ERR.DIV)}),
+  MAXIFS:wrap((a,sh)=>{const s=flat(sh.evalNode(a[0])),sets=ifsAgg(a,sh,1);const o=s.filter((v,j)=>typeof v==="number"&&sets.every(([r,f])=>f(r[j])));return o.length?Math.max(...o):0}),
+  MINIFS:wrap((a,sh)=>{const s=flat(sh.evalNode(a[0])),sets=ifsAgg(a,sh,1);const o=s.filter((v,j)=>typeof v==="number"&&sets.every(([r,f])=>f(r[j])));return o.length?Math.min(...o):0}),
+  FIND:wrap((a,sh)=>{const f=tv(a[0],sh),s=tv(a[1],sh),st=opt(a,2)?nv(a[2],sh):1;const i=s.indexOf(f,st-1);return i<0?new XErr(ERR.VAL):i+1}),
+  SEARCH:wrap((a,sh)=>{const f=tv(a[0],sh).toLowerCase(),s=tv(a[1],sh).toLowerCase(),st=opt(a,2)?nv(a[2],sh):1;const i=s.indexOf(f,st-1);return i<0?new XErr(ERR.VAL):i+1}),
+  SUBSTITUTE:wrap((a,sh)=>{const s=tv(a[0],sh),o=tv(a[1],sh),n=tv(a[2],sh);if(!o)return s;if(opt(a,3)){const k=nv(a[3],sh);let c=0;return s.split(o).reduce((acc,part,i)=>i===0?part:acc+(++c===k?n:o)+part,"")}return s.split(o).join(n)}),
+  VALUE:wrap((a,sh)=>{const v=ev(a[0],sh);if(isErr(v))return v;if(typeof v==="number")return v;const x=String(v??"").trim();const d=parseDate(x,sh.mode);if(d!==null)return d;const n=toNumberStr(x,sh.mode);return n===null?new XErr(ERR.VAL):n}),
+  DATE:wrap((a,sh)=>{const y=nv(a[0],sh),m=nv(a[1],sh),d=nv(a[2],sh);return Math.round((Date.UTC(Math.trunc(y),Math.trunc(m)-1,Math.trunc(d))-D0)/DAY)}),
+  YEAR:wrap((a,sh)=>ymd(nv(a[0],sh)).y),MONTH:wrap((a,sh)=>ymd(nv(a[0],sh)).m),DAY:wrap((a,sh)=>ymd(nv(a[0],sh)).d),
+  TODAY:wrap((a,sh)=>{const t=sh.today?new Date(sh.today):new Date();return serial(t.getFullYear(),t.getMonth()+1,t.getDate())}),
+  WEEKDAY:wrap((a,sh)=>{const w=ymd(nv(a[0],sh)).w,t=opt(a,1)?nv(a[1],sh):1;return t===2?(w+6)%7+1:t===3?(w+6)%7:w+1}),
+  EDATE:wrap((a,sh)=>{const c=ymd(nv(a[0],sh)),k=nv(a[1],sh);const last=ymd(serial(c.y,c.m+k+1,1)-1).d;return serial(c.y,c.m+k,Math.min(c.d,last))}),
+  EOMONTH:wrap((a,sh)=>{const c=ymd(nv(a[0],sh)),k=nv(a[1],sh);return serial(c.y,c.m+k+1,1)-1}),
+  DATEDIF:wrap((a,sh)=>{const s=nv(a[0],sh),e=nv(a[1],sh),u=tv(a[2],sh).toUpperCase();if(s>e)return new XErr(ERR.NUM);const A=ymd(s),B=ymd(e);
+    let mo=(B.y-A.y)*12+B.m-A.m;if(B.d<A.d)mo--;
+    if(u==="D")return Math.floor(e)-Math.floor(s);if(u==="M")return mo;if(u==="Y")return Math.floor(mo/12);if(u==="YM")return mo%12;
+    if(u==="MD"){let d=B.d-A.d;if(d<0){d+=ymd(serial(B.y,B.m,1)-1).d}return d}return new XErr(ERR.NUM)}),
+  NETWORKDAYS:wrap((a,sh)=>{let s=Math.floor(nv(a[0],sh)),e=Math.floor(nv(a[1],sh)),sg=1;if(s>e){[s,e]=[e,s];sg=-1}const hol=opt(a,2)?new Set(flat(sh.evalNode(a[2])).filter(v=>typeof v==="number").map(Math.floor)):new Set();
+    let n=0;for(let d=s;d<=e;d++){const w=ymd(d).w;if(w!==0&&w!==6&&!hol.has(d))n++}return n*sg}),
+  HLOOKUP:wrap((a,sh)=>{const key=ev(a[0],sh);if(isErr(key))return key;const tb=sh.evalNode(a[1]);if(!tb||tb.t!=="arr")return new XErr(ERR.VAL);const row=nv(a[2],sh);
+    if(row<1)return new XErr(ERR.VAL);if(row>tb.rows.length)return new XErr(ERR.REF);const first=tb.rows[0];const approx=opt(a,3)?!!nv(a[3],sh):true;
+    const idx=approx?bsearch(first,key):first.findIndex(v=>v!==null&&cmp(v,key)===0);return idx<0?new XErr(ERR.NA):tb.rows[row-1][idx]}),
+  MATCH:wrap((a,sh)=>{const key=ev(a[0],sh);if(isErr(key))return key;const look=flat(sh.evalNode(a[1]));const t=opt(a,2)?nv(a[2],sh):1;let i;
+    if(t===0)i=look.findIndex(v=>v!==null&&cmp(v,key)===0);
+    else if(t>0)i=bsearch(look,key);
+    else{i=-1;for(let k=0;k<look.length;k++){const v=look[k];if(v===null||typeof v!==typeof key)break;if(cmp(v,key)>=0)i=k;else break}}
+    return i<0?new XErr(ERR.NA):i+1}),
+  XLOOKUP:wrap((a,sh)=>{const key=ev(a[0],sh);if(isErr(key))return key;const look=flat(sh.evalNode(a[1])),ret=sh.evalNode(a[2]);const mm=opt(a,4)?nv(a[4],sh):0;let i=-1;
+    if(mm===0)i=look.findIndex(v=>v!==null&&cmp(v,key)===0);
+    else{let best=null;look.forEach((v,k)=>{if(v===null||typeof v!==typeof key)return;const c=cmp(v,key);if(c===0){if(best===null||best.c!==0)best={k,c:0}}else if(mm<0&&c<0){if(!best||(best.c!==0&&cmp(v,look[best.k])>0))best={k,c}}else if(mm>0&&c>0){if(!best||(best.c!==0&&cmp(v,look[best.k])<0))best={k,c}}});i=best?best.k:-1}
+    if(i<0)return opt(a,3)?ev(a[3],sh):new XErr(ERR.NA);
+    const rows=ret&&ret.t==="arr"?ret.rows:[[ret]];if(rows.length===1)return rows[0][i]??null;return(rows[i]||[])[0]??null}),
+});
+function bsearch(arr,key){let lo=0,hi=arr.length-1,idx=-1;while(lo<=hi){const mid=(lo+hi)>>1;const v=arr[mid];if(v===null||typeof v!==typeof key){hi=mid-1;continue}if(cmp(v,key)<=0){idx=mid;lo=mid+1}else hi=mid-1}return idx}
+
 
 
 
@@ -435,7 +484,142 @@ key:"#N/A adalah informasi: ada data yang belum lengkap. Tampilkan dengan jelas,
 body:"<ul><li><code>IF(syarat;benar;salah)</code>; teks dalam tanda kutip.</li><li>IF bertingkat atau <code>IFS</code>: urutkan syarat dari yang paling ketat.</li><li><code>COUNTIF</code>, <code>SUMIF</code>: syarat dari sel atau teks seperti <code>\"&gt;=100\"</code>.</li><li><code>VLOOKUP(…;FALSE)</code>: tabel dikunci, selalu FALSE.</li><li><code>#N/A</code> → <code>IFERROR</code> atau <code>XLOOKUP</code> dengan pesan.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 3</i>.</p>",
 key:"Rumus yang baik bisa dibaca orang lain: rujuk sel pengaturan, kunci tabel, dan beri pesan yang jelas untuk data yang tidak ditemukan."}]}};
 
-const CUR=[["Dasar",[[1],[2],[3]]],["Lanjutan",[[4,"Teks dan Tanggal","LEFT, MID, TEXT, TODAY, DATEDIF, NETWORKDAYS."],[5,"Mengelola Data","Sort, Filter, Tabel, Validasi Data, Hapus Duplikat."],[6,"PivotTable","Meringkas ribuan baris dalam hitungan detik."],[7,"Grafik","Memilih jenis grafik yang tepat untuk pesan yang tepat."],[8,"Format Bersyarat dan Dashboard","Menyorot yang penting dan merangkai laporan satu halaman."]]]];
+/* ---------- Sesi 4–6 ---------- */
+Object.assign(BASE,{
+pegawai:{cols:9,rows:13,cells:{A1:"Nama (dari formulir)",B1:"NIP",C1:"Tanggal masuk",D1:"Nama rapi",E1:"Tanggal lahir",F1:"Masa kerja (th)",G1:"Email",H1:"Per tanggal",I1:"2026-12-01",
+ A2:"  budi SANTOSO ",B2:"'198503152010011002",C2:"2010-01-04",A3:"siti   rahma",B3:"'199008222015032001",C3:"2015-03-02",A4:"AHMAD fauzi",B4:"'198811302012121003",C4:"2012-12-03",
+ A5:"dewi lestari  ",B5:"'199204102019022002",C5:"2019-02-01",A6:"rudi  hartono",B6:"'197912052005011004",C6:"2005-01-03",A7:"maya sari",B7:"'199506182020122001",C7:"2020-12-01",
+ A9:"Proyek",A10:"Mulai",B10:"2026-12-01",A11:"Selesai",B11:"2026-12-31",A12:"Hari libur",B12:"2026-12-25",A13:"Hari kerja"},
+ hdr:[1],hdcells:["H1","A9","A10","A11","A12","A13"],fmt:{C:"tgl",E:"tgl",I1:"tgl",B10:"tgl",B11:"tgl",B12:"tgl",C12:"tgl"},inp:["I1","B10","B11","B12","C12"],w:{A:170,B:190,C:118,D:140,E:118,F:120,G:230,H:104,I:110}},
+trans:{cols:10,rows:16,cells:{A1:"Tanggal",B1:"Cabang",C1:"Produk",D1:"Unit",E1:"Nilai (jt)",G1:"Cabang",H1:"Bandung",G2:"Produk",H2:"Printer",G3:"Dari",H3:"2026-11-01",G4:"Sampai",H4:"2026-11-30",
+ A2:"2026-10-28",B2:"Bandung",C2:"Printer",D2:"2",E2:"7",A3:"2026-11-02",B3:"Bandung",C3:"Kertas",D3:"40",E3:"2",A4:"2026-11-03",B4:"Surabaya",C4:"Printer",D4:"3",E4:"10,5",
+ A5:"2026-11-05",B5:"Bandung",C5:"Printer",D5:"1",E5:"3,5",A6:"2026-11-09",B6:"Medan",C6:"Tinta",D6:"10",E6:"4",A7:"2026-11-12",B7:"Surabaya",C7:"Kertas",D7:"60",E7:"3",
+ A8:"2026-11-15",B8:"Bandung",C8:"Tinta",D8:"8",E8:"3,2",A9:"2026-11-18",B9:"Medan",C9:"Printer",D9:"2",E9:"7",A10:"2026-11-22",B10:"Bandung",C10:"Printer",D10:"4",E10:"14",
+ A11:"2026-11-26",B11:"Surabaya",C11:"Tinta",D11:"12",E11:"4,8",A12:"2026-11-30",B12:"Medan",C12:"Kertas",D12:"30",E12:"1,5",A13:"2026-12-01",B13:"Bandung",C13:"Kertas",D13:"20",E13:"1",
+ G6:"Banyak transaksi",G7:"Total nilai",G8:"Rata-rata nilai",G9:"Nilai terbesar",G10:"Total periode",
+ G13:"Total (jt)",H13:"Printer",I13:"Kertas",J13:"Tinta",G14:"Bandung",G15:"Surabaya",G16:"Medan"},
+ hdr:[1],hdcells:["G13","H13","I13","J13","G1","G2","G3","G4","G6","G7","G8","G9","G10","G14","G15","G16"],fmt:{A:"tgl",H3:"tgl",H4:"tgl",E:"jt",H:"jt",I:"jt",J:"jt"},inp:["H1","H2","H3","H4"],w:{A:110,B:96,C:84,D:56,E:84,F:24,G:150,H:104,I:90,J:90}},
+lookup:{cols:11,rows:18,cells:{A1:"No",B1:"Nama",C1:"Rumus",D1:"Fungsi",E1:"Lookup",F1:"Nilai akhir",G1:"Predikat",H1:"Poin",J1:"Nilai min",K1:"Predikat",
+ J2:"0",K2:"Kurang",J3:"60",K3:"Cukup",J4:"70",K4:"Baik",J5:"85",K5:"Sangat baik",
+ A12:"Predikat",B12:"Kurang",C12:"Cukup",D12:"Baik",E12:"Sangat baik",A13:"Poin",B13:"0",C13:"1",D13:"2",E13:"3",
+ A15:"Cari nama",B15:"Citra",A16:"No peserta",A17:"Modul",B17:"Fungsi",A18:"Nilai modul"},
+ hdr:[1],hdcells:["A12","A13","A15","A16","A17","A18","B12","C12","D12","E12"],inp:["B15","B17"],fmt:{},w:{A:110,B:80,F:96,G:110,I:24,J:90,K:110}}});
+(()=>{const P=[["P-01","Ani",88,92,85],["P-02","Budi",72,65,70],["P-03","Citra",95,90,93],["P-04","Dedi",55,60,50],["P-05","Eka",80,78,85],["P-06","Fajar",60,58,65],["P-07","Gita",75,70,72],["P-08","Hana",85,84,86]];
+ P.forEach((p,i)=>{const r=i+2;Object.assign(BASE.lookup.cells,{["A"+r]:p[0],["B"+r]:p[1],["C"+r]:String(p[2]),["D"+r]:String(p[3]),["E"+r]:String(p[4]),["F"+r]:`=ROUND(AVERAGE(C${r}:E${r});0)`})})})();
+const peg1={...fillDown({cell:"D2",raw:"=PROPER(TRIM(A2))"},7)};
+const peg2={...peg1,...fillDown({cell:"E2",raw:"=DATE(LEFT(B2;4);MID(B2;5;2);MID(B2;7;2))"},7)};
+const peg3={...peg2,...fillDown({cell:"F2",raw:'=DATEDIF(C2;$I$1;"Y")'},7)};
+const peg4={...peg3,...fillDown({cell:"G2",raw:'=LOWER(SUBSTITUTE(D2;" ";"."))&"@kantor.id"'},7)};
+const SER=(y,m,d)=>serial(y,m,d);
+const lk1=fillDown({cell:"G2",raw:"=VLOOKUP(F2;$J$2:$K$5;2;TRUE)"},9);
+const lk2={...lk1,...fillDown({cell:"H2",raw:"=HLOOKUP(G2;$B$12:$E$13;2;FALSE)"},9)};
+
+Object.assign(LESSONS,{
+4:{title:"Teks dan Tanggal",min:25,lvl:"Lanjutan",
+lede:"Data dari formulir dan sistem lain jarang rapi. Fungsi teks merapikan dan memotong isi sel, sedangkan fungsi tanggal menghitung umur, masa kerja, dan hari kerja.",
+learn:["TRIM dan PROPER untuk merapikan nama","LEFT, MID, RIGHT untuk memotong teks","Tanggal adalah angka: DATE, YEAR, MONTH","DATEDIF untuk masa kerja","Menggabung teks dengan &, dan NETWORKDAYS"],
+cheat:[["=TRIM(A2)","Buang spasi di awal, akhir, dan spasi ganda"],["=PROPER(A2)","Huruf Besar Di Awal Kata"],["=UPPER(…) / =LOWER(…)","Huruf besar semua / kecil semua"],["=LEFT(B2;4)","4 karakter dari kiri"],["=MID(B2;5;2)","2 karakter mulai karakter ke-5"],["=RIGHT(B2;3)","3 karakter dari kanan"],["=FIND(\"@\";C2)","Posisi karakter @ di teks"],["=SUBSTITUTE(D2;\" \";\".\")","Ganti spasi dengan titik"],["=A2&\" \"&B2","Gabungkan teks"],["=DATE(2026;12;1)","Membuat tanggal dari tahun, bulan, hari"],["=YEAR(C2) / =MONTH(C2) / =DAY(C2)","Ambil tahun / bulan / hari"],["=DATEDIF(C2;$I$1;\"Y\")","Selisih tahun penuh (\"M\" bulan, \"D\" hari)"],["=TODAY()","Tanggal hari ini (berubah setiap hari)"],["=NETWORKDAYS(B10;B11;B12)","Hari kerja Senin–Jumat, tanpa hari libur"]],
+steps:[
+{s:"Masalah",t:"Data formulir yang berantakan",base:"pegawai",sel:"A2",
+body:"<p>Ini data pegawai hasil formulir online. Penulisan namanya berantakan: ada spasi di depan dan belakang, spasi ganda, dan huruf besar-kecil yang campur aduk.</p><p>NIP berisi 18 digit yang menyimpan tanggal lahir, tetapi tanggal lahir belum punya kolom sendiri. Masa kerja juga masih dihitung manual setiap akhir tahun.</p><p>Semua ini bisa dikerjakan rumus. Data aslinya tetap utuh di kolom A dan B, hasil rapinya ada di kolom sebelahnya.</p>",
+key:"Jangan menimpa data asli. Rapikan di kolom baru dengan rumus supaya selalu bisa dicek ulang."},
+{s:"Konsep",t:"TRIM dan PROPER",base:"pegawai",sel:"D2",fill:{down:7},
+body:"<p><code>TRIM</code> membuang spasi di awal dan akhir teks, lalu menyisakan satu spasi di antara kata. <code>PROPER</code> membuat huruf pertama setiap kata menjadi kapital.</p><p>Dua fungsi bisa digabung. Fungsi yang di dalam dikerjakan lebih dulu: <code>=PROPER(TRIM(A2))</code>.</p><p>Spasi tersembunyi sering membuat VLOOKUP gagal menemukan nama yang tampak sama persis. Perhatikan sel A2: ada spasi sebelum \"budi\".</p>",
+task:{h:"Tantangan",q:"Isi <code>D2</code> dengan nama yang rapi, lalu isi ke bawah sampai D7.",check:sh=>okIf(val(sh,"D2")==="Budi Santoso"&&val(sh,"D3")==="Siti Rahma"&&val(sh,"D7")==="Maya Sari","D2 harus \"Budi Santoso\" dan D3 \"Siti Rahma\" (tanpa spasi ganda)."),ok:"Benar. Coba hanya PROPER tanpa TRIM, lalu klik D3: spasi gandanya masih ada."},
+key:"Fungsi bisa ditumpuk. Excel mengerjakan dari dalam ke luar."},
+{s:"Konsep",t:"Memotong teks: LEFT, MID, RIGHT",base:"pegawai",set:peg1,sel:"E2",fill:{down:7},
+body:"<p>NIP pegawai negeri tersusun dari beberapa bagian: 8 digit pertama tanggal lahir (tahun, bulan, hari), 6 digit berikutnya tahun dan bulan pengangkatan, 1 digit jenis kelamin, dan 3 digit nomor urut.</p><ul><li><code>LEFT(B2;4)</code>: 4 karakter dari kiri → tahun lahir.</li><li><code>MID(B2;5;2)</code>: mulai karakter ke-5, ambil 2 → bulan.</li><li><code>MID(B2;7;2)</code>: hari.</li></ul><p>NIP disimpan sebagai <b>teks</b>. Kalau disimpan sebagai angka, Excel hanya menyimpan 15 digit dan tiga digit terakhir berubah menjadi 0.</p><p><code>DATE</code> lalu menyusun tahun, bulan, dan hari menjadi tanggal sungguhan.</p>",
+task:{h:"Tantangan",q:"Isi <code>E2</code> dengan tanggal lahir dari NIP: <code>=DATE(LEFT(B2;4);MID(B2;5;2);MID(B2;7;2))</code>, lalu isi ke bawah sampai E7.",check:sh=>okIf(near(val(sh,"E2"),SER(1985,3,15))&&near(val(sh,"E6"),SER(1979,12,5))&&rx(sh,"E7",/DATE\(/),"E2 harus 15/03/1985 dan E6 05/12/1979."),ok:"Benar. Coba juga =RIGHT(B2;3) untuk nomor urut, atau =MID(B2;15;1) untuk kode jenis kelamin."},
+key:"Kode panjang seperti NIP, NIK, dan nomor rekening simpan sebagai teks. Jangan sebagai angka."},
+{s:"Konsep",t:"Tanggal sebenarnya angka",base:"pegawai",set:{...peg2,F2:"=C2+30"},sel:"F2",fill:{down:7},
+body:"<p>Excel menyimpan tanggal sebagai <b>nomor urut hari</b> sejak 1 Januari 1900. Tanggal 01/12/2026 sebenarnya angka 46357. Karena itu tanggal bisa dijumlah dan dikurangi:</p><ul><li><code>=C2+30</code>: 30 hari setelah C2. Lihat F2: hasilnya angka biasa karena kolom F tidak diformat sebagai tanggal.</li><li><code>=$I$1-C2</code>: selisih hari.</li></ul><p>Untuk masa kerja dalam tahun penuh, pakai <code>DATEDIF(awal;akhir;\"Y\")</code>. Satuan lain: \"M\" untuk bulan penuh, \"D\" untuk hari. DATEDIF tidak muncul di daftar saran rumus Excel, tapi tetap bisa dipakai.</p><p>Tanggal acuan ada di sel kuning <code>I1</code>. Dalam laporan sungguhan biasanya dipakai <code>TODAY()</code>, tanggal hari ini, yang berubah setiap hari.</p>",
+task:{h:"Tantangan",q:"Isi <code>F2</code> dengan masa kerja dalam tahun penuh sampai tanggal di <code>I1</code>, lalu isi ke bawah sampai F7.",check:sh=>okIf(near(val(sh,"F2"),16)&&near(val(sh,"F4"),13)&&near(val(sh,"F7"),6)&&rx(sh,"F7",/\$I\$1/),"F2 harus 16, F4 13, F7 6. Kunci tanggal acuan dengan $I$1."),ok:"Benar. Ahmad (F4) masuk 03/12/2012, jadi pada 01/12/2026 belum genap 14 tahun. DATEDIF menghitungnya dengan tepat. Coba ubah I1 menjadi 03/12/2026."},
+key:"Mengurangi tanggal menghasilkan hari. Untuk tahun atau bulan penuh, pakai DATEDIF."},
+{s:"Konsep",t:"Menggabung teks",base:"pegawai",set:peg3,sel:"G2",fill:{down:7},
+body:"<p>Tanda <code>&amp;</code> menggabungkan teks. Teks tetap ditulis dalam tanda kutip:</p><p><code>=D2&amp;\" (\"&amp;F2&amp;\" th)\"</code> → Budi Santoso (16 th)</p><p>Untuk membuat alamat email dari nama: ganti spasi dengan titik memakai <code>SUBSTITUTE</code>, kecilkan hurufnya dengan <code>LOWER</code>, lalu sambung dengan domainnya.</p>",
+task:{h:"Tantangan",q:"Isi <code>G2</code> agar menjadi <b>budi.santoso@kantor.id</b> dari nama rapi di D2, lalu isi ke bawah sampai G7.",check:sh=>okIf(val(sh,"G2")==="budi.santoso@kantor.id"&&val(sh,"G7")==="maya.sari@kantor.id"&&rx(sh,"G2",/D2/),"G2 harus budi.santoso@kantor.id, dibuat dari D2."),ok:"Benar. Kebalikannya: =LEFT(G2;FIND(\"@\";G2)-1) mengambil bagian sebelum tanda @."},
+key:"SUBSTITUTE mengganti teks tertentu, FIND mencari posisinya. Keduanya pasangan LEFT dan MID."},
+{s:"Kasus",t:"Tanggal yang berubah jadi angka",base:"pegawai",set:{...peg4,H2:'="Masuk: "&C2'},sel:"H2",
+body:"<p>Seseorang ingin membuat keterangan <code>=\"Masuk: \"&amp;C2</code>. Hasil di H2 justru <b>Masuk: 40182</b>.</p><p>Saat digabung dengan &amp;, tanggal kembali menjadi nomor urutnya karena hasil penggabungan selalu teks biasa tanpa format.</p><p>Solusinya, ambil bagian tanggalnya dengan fungsi: <code>YEAR(C2)</code>, <code>MONTH(C2)</code>, <code>DAY(C2)</code>. Bisa juga memakai <code>TEXT(C2;\"…\")</code>, tetapi kode format di dalam TEXT mengikuti bahasa Excel yang dipakai, jadi rumus yang sama bisa gagal di komputer lain.</p>",
+task:{h:"Tantangan",q:"Ubah <code>H2</code> agar hasilnya <b>Masuk tahun 2010</b>.",check:sh=>okIf(val(sh,"H2")==="Masuk tahun 2010"&&rx(sh,"H2",/YEAR\(C2\)/),"Gunakan YEAR(C2) dan perhatikan spasi di dalam tanda kutip."),ok:"Benar. Tahun diambil dari tanggalnya, jadi otomatis ikut berubah kalau C2 diubah."},
+key:"Tanggal yang digabung dengan & selalu kembali menjadi angka. Ambil bagiannya dengan YEAR, MONTH, DAY."},
+{s:"Konsep",t:"Menghitung hari kerja",base:"pegawai",set:peg4,sel:"B13",
+body:"<p>Proyek berjalan dari <code>B10</code> sampai <code>B11</code>. Berapa hari kerjanya? Mengurangi tanggal juga menghitung Sabtu dan Minggu.</p><p><code>NETWORKDAYS(mulai;selesai;libur)</code> menghitung hari Senin sampai Jumat, termasuk hari mulai dan selesai, lalu membuang tanggal yang ada di daftar libur.</p><p>Daftar libur di B12 dan C12 boleh ditambah. Simpan daftar hari libur di satu tempat dan rujuk dari semua rumus.</p>",
+task:{h:"Tantangan",q:"Isi <code>B13</code> dengan jumlah hari kerja proyek, dengan libur di <code>B12:C12</code>.",check:sh=>okIf(near(val(sh,"B13"),22)&&rx(sh,"B13",/NETWORKDAYS\(B10[;,]B11[;,]B12:C12\)/),"Gunakan =NETWORKDAYS(B10;B11;B12:C12). Hasilnya 22."),ok:"Benar: 22 hari kerja. Ketik 24/12/2026 di C12 sebagai cuti bersama, dan hasilnya menjadi 21."},
+key:"Bila hari kerja kantor bukan Senin–Jumat, Excel punya NETWORKDAYS.INTL untuk mengatur hari liburnya."},
+{s:"Rekap",t:"Teks dan tanggal",base:"pegawai",set:{...peg4,B13:"=NETWORKDAYS(B10;B11;B12:C12)"},sel:"E2",
+body:"<ul><li><code>TRIM</code>, <code>PROPER</code>, <code>UPPER</code>, <code>LOWER</code>: merapikan teks.</li><li><code>LEFT</code>, <code>MID</code>, <code>RIGHT</code>, <code>FIND</code>, <code>SUBSTITUTE</code>: memotong dan mengganti.</li><li>Tanggal adalah angka. <code>DATE</code> menyusun, <code>YEAR</code>/<code>MONTH</code>/<code>DAY</code> mengurai.</li><li><code>DATEDIF</code> untuk umur dan masa kerja. <code>NETWORKDAYS</code> untuk hari kerja.</li><li>Kode panjang (NIP, NIK) simpan sebagai teks.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 4</i>.</p>",
+key:"Rapikan dulu, baru olah. Data yang rapi membuat rumus lain jauh lebih sederhana."}]},
+
+5:{title:"Rekap dengan Banyak Syarat",min:25,lvl:"Lanjutan",
+lede:"COUNTIFS, SUMIFS, dan kawan-kawannya meringkas data dengan beberapa syarat sekaligus: cabang tertentu, produk tertentu, dan rentang tanggal.",
+learn:["COUNTIFS: menghitung dengan beberapa syarat","SUMIFS: urutan argumen yang berbeda dari SUMIF","AVERAGEIFS dan MAXIFS","Syarat rentang tanggal dengan &","Tabel rekap dua arah dengan referensi campuran"],
+cheat:[["=COUNTIFS(B2:B13;H1;C2:C13;H2)","Banyak baris yang memenuhi semua syarat"],["=SUMIFS(E2:E13;B2:B13;H1)","Jumlahkan E bila B sama dengan H1. Range yang dijumlah di DEPAN"],["=AVERAGEIFS(E2:E13;…)","Rata-rata dengan syarat"],["=MAXIFS(E2:E13;…) / =MINIFS(…)","Terbesar / terkecil dengan syarat (Excel 2019+)"],["\">=\"&H3","Syarat \"lebih dari atau sama dengan isi H3\""],["\"<>Medan\"","Syarat \"bukan Medan\""],["\"Print*\"","Diawali \"Print\" (tanda * = teks apa saja)"],["$G14 / H$13","Referensi campuran untuk tabel rekap"]],
+steps:[
+{s:"Masalah",t:"Satu syarat tidak cukup",base:"trans",sel:"H1",
+body:"<p>Ini catatan penjualan tiga cabang selama dua bulan. Manajer bertanya: <i>berapa penjualan printer di cabang Bandung selama November?</i></p><p>Pertanyaan ini punya tiga syarat sekaligus: cabang, produk, dan rentang tanggal. SUMIF dari sesi 3 hanya bisa memakai satu syarat. Menyaring data lalu menjumlah dengan kalkulator harus diulang setiap kali pertanyaannya berubah.</p><p>Syarat-syaratnya sudah disiapkan di sel kuning <code>H1:H4</code>. Rumus cukup merujuk sel itu.</p>",
+key:"Tulis syarat di sel, bukan di dalam rumus. Mengganti pertanyaan cukup dengan mengganti isi sel kuning."},
+{s:"Konsep",t:"COUNTIFS",base:"trans",sel:"H6",
+body:"<p><code>COUNTIFS</code> berisi pasangan <b>range syarat</b> dan <b>syaratnya</b>, boleh lebih dari satu pasang. Sebuah baris dihitung hanya bila <b>semua</b> syaratnya terpenuhi.</p><p><code>=COUNTIFS(B2:B13;H1;C2:C13;H2)</code></p><p>Artinya: banyak baris yang cabangnya sama dengan H1 <b>dan</b> produknya sama dengan H2.</p>",
+task:{h:"Tantangan",q:"Isi <code>H6</code> dengan banyak transaksi untuk cabang di H1 dan produk di H2.",check:sh=>okIf(near(val(sh,"H6"),3)&&rx(sh,"H6",/COUNTIFS\(/)&&rx(sh,"H6",/H1/)&&rx(sh,"H6",/H2/),"Gunakan COUNTIFS yang merujuk H1 dan H2. Hasilnya 3."),ok:"Benar: 3 transaksi. Ganti H2 menjadi Kertas, dan hasilnya berubah menjadi 2."},
+key:"Semua range syarat harus sama panjang: B2:B13 dan C2:C13, jangan B2:B13 dengan C2:C12."},
+{s:"Konsep",t:"SUMIFS: urutannya dibalik",base:"trans",set:{H6:"=COUNTIFS(B2:B13;H1;C2:C13;H2)"},sel:"H7",
+body:"<p>Perhatikan perbedaan urutan argumennya, karena bagian ini paling sering tertukar:</p><ul><li><code>SUMIF(range_syarat;syarat;<b>range_jumlah</b>)</code>: range yang dijumlah di <b>belakang</b>.</li><li><code>SUMIFS(<b>range_jumlah</b>;range_syarat1;syarat1;…)</code>: range yang dijumlah di <b>depan</b>.</li></ul><p>Karena SUMIFS bisa memakai satu syarat saja, banyak orang memilih selalu memakai SUMIFS supaya tidak perlu mengingat dua urutan.</p>",
+task:{h:"Tantangan",q:"Isi <code>H7</code> dengan total nilai penjualan untuk cabang H1 dan produk H2.",check:sh=>okIf(near(val(sh,"H7"),24.5)&&rx(sh,"H7",/SUMIFS\(E2:E13/),"Gunakan =SUMIFS(E2:E13;B2:B13;H1;C2:C13;H2). Hasilnya 24,5."),ok:"Benar: 24,5 juta (7 + 3,5 + 14)."},
+key:"SUMIFS, AVERAGEIFS, MAXIFS, MINIFS: range hasilnya selalu di depan."},
+{s:"Konsep",t:"Rata-rata dan nilai terbesar",base:"trans",set:{H6:"=COUNTIFS(B2:B13;H1;C2:C13;H2)",H7:"=SUMIFS(E2:E13;B2:B13;H1;C2:C13;H2)",H8:"=AVERAGEIFS(E2:E13;B2:B13;H1;C2:C13;H2)"},sel:"H9",
+body:"<p>Polanya sama untuk semua keluarga <b>-IFS</b>:</p><ul><li><code>AVERAGEIFS</code>: rata-rata. Lihat H8: 24,5 ÷ 3 = 8,17.</li><li><code>MAXIFS</code> dan <code>MINIFS</code>: terbesar dan terkecil. Keduanya ada sejak Excel 2019. Di Excel 2016 ke bawah fungsi ini tidak tersedia dan rumusnya menampilkan #NAME?.</li></ul><p>Syarat juga bisa berupa perbandingan atau pola: <code>\"&lt;&gt;Medan\"</code> berarti bukan Medan, <code>\"Print*\"</code> berarti diawali kata Print.</p>",
+task:{h:"Tantangan",q:"Isi <code>H9</code> dengan nilai transaksi terbesar di cabang H1, untuk semua produk.",check:sh=>okIf(near(val(sh,"H9"),14)&&rx(sh,"H9",/MAXIFS\(E2:E13[;,]B2:B13[;,]H1\)/),"Gunakan =MAXIFS(E2:E13;B2:B13;H1). Hasilnya 14."),ok:"Benar: 14 juta, transaksi tanggal 22/11/2026."},
+key:"Keluarga -IFS: COUNTIFS, SUMIFS, AVERAGEIFS, MAXIFS, MINIFS. Cara pakainya sama."},
+{s:"Kasus",t:"Syarat tanggal yang selalu nol",base:"trans",set:{H6:"=COUNTIFS(B2:B13;H1;C2:C13;H2)",H7:"=SUMIFS(E2:E13;B2:B13;H1;C2:C13;H2)",H10:'=SUMIFS(E2:E13;A2:A13;">=H3";A2:A13;"<=H4")'},sel:"H10",
+body:"<p>Total penjualan November seharusnya diambil dari tanggal di <code>H3</code> sampai <code>H4</code>. Rumus di H10 menghasilkan <b>0</b>, tanpa pesan error.</p><p>Masalahnya ada di <code>\"&gt;=H3\"</code>. Semua yang ada di dalam tanda kutip dibaca sebagai teks, jadi Excel mencari tanggal yang \"lebih besar dari teks H3\", bukan dari isi sel H3.</p><p>Tanda perbandingannya harus ditulis dalam kutip, lalu disambung dengan selnya memakai &amp;: <code>\"&gt;=\"&amp;H3</code>.</p>",
+task:{h:"Tantangan",q:"Perbaiki <code>H10</code> agar menjumlahkan semua penjualan dari tanggal H3 sampai H4.",check:sh=>okIf(near(val(sh,"H10"),53.5)&&rx(sh,"H10",/">="&H3/)&&rx(sh,"H10",/"<="&H4/),"Tulis \">=\"&H3 dan \"<=\"&H4. Hasilnya 53,5."),ok:"Benar: 53,5 juta. Transaksi 28/10 dan 01/12 tidak ikut terjumlah."},
+key:"Syarat yang merujuk sel: operator di dalam kutip, sel di luar kutip, disambung dengan &."},
+{s:"Konsep",t:"Tabel rekap dua arah",base:"trans",set:{H6:"=COUNTIFS(B2:B13;H1;C2:C13;H2)",H7:"=SUMIFS(E2:E13;B2:B13;H1;C2:C13;H2)",H10:'=SUMIFS(E2:E13;A2:A13;">="&H3;A2:A13;"<="&H4)'},sel:"H14",fill:{down:16,right:"J"},
+body:"<p>Tabel di <code>G13:J16</code> merekap total per cabang (baris) dan per produk (kolom). Cukup satu rumus di H14, lalu diisi ke bawah dan ke kanan, memakai referensi campuran dari sesi 1:</p><ul><li>Range data dikunci penuh: <code>$E$2:$E$13</code>.</li><li>Nama cabang di kolom G: <code>$G14</code> (kunci kolom).</li><li>Nama produk di baris 13: <code>H$13</code> (kunci baris).</li></ul><p>Inilah dasar cara kerja PivotTable.</p>",
+task:{h:"Tantangan",q:"Isi <code>H14</code> dengan SUMIFS per cabang dan produk, lalu isi ke bawah dan ke kanan sampai <code>J16</code>.",check:sh=>okIf(near(val(sh,"H14"),24.5)&&near(val(sh,"J15"),4.8)&&near(val(sh,"I16"),1.5)&&rx(sh,"J16",/\$G16/)&&rx(sh,"J16",/J\$13/),"H14 harus 24,5, J15 4,8, dan I16 1,5. Petunjuk: =SUMIFS($E$2:$E$13;$B$2:$B$13;$G14;$C$2:$C$13;H$13)."),ok:"Benar. Sembilan sel terisi dari satu rumus."},
+key:"Di tabel rekap: data dikunci penuh, label baris kunci kolomnya, label kolom kunci barisnya."},
+{s:"Rekap",t:"Rekap banyak syarat",base:"trans",set:{H6:"=COUNTIFS(B2:B13;H1;C2:C13;H2)",H7:"=SUMIFS(E2:E13;B2:B13;H1;C2:C13;H2)",H8:"=AVERAGEIFS(E2:E13;B2:B13;H1;C2:C13;H2)",H9:"=MAXIFS(E2:E13;B2:B13;H1)",H10:'=SUMIFS(E2:E13;A2:A13;">="&H3;A2:A13;"<="&H4)'},sel:"H7",
+body:"<ul><li><code>COUNTIFS</code>: pasangan range dan syarat, semua harus terpenuhi.</li><li><code>SUMIFS</code>, <code>AVERAGEIFS</code>, <code>MAXIFS</code>, <code>MINIFS</code>: range hasil di depan.</li><li>Syarat dari sel: <code>\"&gt;=\"&amp;H3</code>.</li><li>Pola: <code>\"&lt;&gt;Medan\"</code>, <code>\"Print*\"</code>.</li><li>Tabel rekap: satu rumus dengan <code>$G14</code> dan <code>H$13</code>.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 5</i>.</p>",
+key:"Cek hasil rekap dengan menjumlah seluruh tabel rekap: totalnya harus sama dengan SUM seluruh data pada periode yang sama."}]},
+
+6:{title:"Tabel Lookup",min:30,lvl:"Lanjutan",
+lede:"Tabel acuan membuat aturan bisnis cukup ditulis sekali: tabel predikat, tarif bertingkat, daftar kode. Sesi ini membahas cara mengambil data dari tabel itu ke segala arah.",
+learn:["VLOOKUP TRUE untuk rentang nilai","Batas bawah, bukan batas atas","HLOOKUP untuk tabel mendatar","INDEX + MATCH: mencari ke kiri","Lookup dua arah dan XLOOKUP"],
+cheat:[["=VLOOKUP(F2;$J$2:$K$5;2;TRUE)","Rentang: ambil baris dengan batas terbesar yang ≤ F2. Tabel harus urut naik"],["=VLOOKUP(x;tabel;2;FALSE)","Persis sama (kode, nama, NIP)"],["=HLOOKUP(G2;$B$12:$E$13;2;FALSE)","Seperti VLOOKUP, untuk tabel mendatar"],["=MATCH(x;B2:B9;0)","Posisi x di range (0 = persis)"],["=INDEX(A2:A9;5)","Isi ke-5 dari range"],["=INDEX(A2:A9;MATCH(B15;B2:B9;0))","Cari di kolom B, ambil dari kolom A (ke kiri)"],["=INDEX(C2:E9;MATCH(…);MATCH(…))","Lookup dua arah: baris dan kolom"],["=XLOOKUP(x;cari;hasil;\"Tidak ada\")","Cari dan ambil, dengan pesan (Excel 2021/365)"],["=XLOOKUP(F2;J2:J5;K2:K5;;-1)","Rentang: nilai yang sama, atau terdekat di bawahnya"]],
+steps:[
+{s:"Masalah",t:"IF bertingkat yang terlalu panjang",base:"lookup",set:fillDown({cell:"G2",raw:'=IF(F2>=85;"Sangat baik";IF(F2>=70;"Baik";IF(F2>=60;"Cukup";"Kurang")))'},9),sel:"G2",
+body:"<p>Ini nilai 8 peserta pelatihan dari tiga modul. Predikat di kolom G ditentukan dengan IF bertingkat empat lapis.</p><p>Rumusnya benar, tapi aturan predikatnya tersembunyi di dalam rumus. Kalau batas \"Baik\" berubah dari 70 menjadi 75, semua rumus harus diedit, dan predikat baru berarti menambah satu lapis IF lagi.</p><p>Aturan yang sama sudah ditulis sebagai tabel di <code>J1:K5</code>. Bagaimana kalau rumus cukup membaca tabel itu?</p>",
+key:"Aturan yang bisa ditulis sebagai tabel sebaiknya disimpan sebagai tabel, bukan di dalam rumus."},
+{s:"Konsep",t:"VLOOKUP untuk rentang nilai",base:"lookup",sel:"G2",fill:{down:9},
+body:"<p>Di sesi 3, VLOOKUP dengan <code>FALSE</code> mencari yang sama persis. Dengan <code>TRUE</code>, VLOOKUP mencari <b>batas terbesar yang tidak melebihi</b> nilainya.</p><p>Nilai 81 dicari di kolom J (0, 60, 70, 85). Batas terbesar yang ≤ 81 adalah 70, jadi hasilnya \"Baik\".</p><p><code>=VLOOKUP(F2;$J$2:$K$5;2;TRUE)</code></p><p>Syaratnya, kolom pertama tabel harus <b>urut naik</b>. Inilah satu-satunya keadaan ketika TRUE memang dipakai dengan sengaja.</p>",
+task:{h:"Tantangan",q:"Isi <code>G2</code> dengan VLOOKUP ke tabel predikat, lalu isi ke bawah sampai G9.",check:sh=>okIf(val(sh,"G2")==="Sangat baik"&&val(sh,"G3")==="Cukup"&&val(sh,"G5")==="Kurang"&&val(sh,"G9")==="Sangat baik"&&rx(sh,"G9",/VLOOKUP\(F9[;,]\$J\$2:\$K\$5[;,]2/),"G3 (nilai 69) harus \"Cukup\" dan G9 (nilai 85) \"Sangat baik\"."),ok:"Benar. Sekarang ubah J4 menjadi 75, dan Gita (72) turun menjadi Cukup tanpa mengubah rumus apa pun."},
+key:"TRUE cocok untuk rentang seperti predikat, tarif bertingkat, atau pajak. FALSE untuk kode dan nama."},
+{s:"Kasus",t:"Batas atas yang salah tempat",base:"lookup",set:{J2:"59",J3:"69",J4:"84",J5:"100",...lk1},sel:"J2",
+body:"<p>Seorang rekan menulis tabel predikat dengan <b>batas atas</b>: Kurang sampai 59, Cukup sampai 69, dan seterusnya. Kelihatannya masuk akal, tapi hasilnya kacau:</p><ul><li>Ani (88) mendapat \"Baik\", seharusnya \"Sangat baik\".</li><li>Eka (81) mendapat \"Cukup\".</li><li>Dedi (55) mendapat <code>#N/A</code>, karena tidak ada batas yang ≤ 55.</li></ul><p>VLOOKUP TRUE selalu membaca kolom pertama sebagai <b>batas bawah</b>: \"mulai dari nilai ini ke atas\".</p>",
+task:{h:"Tantangan",q:"Perbaiki kolom <code>J2:J5</code> menjadi batas bawah: 0, 60, 70, 85.",check:sh=>okIf(val(sh,"G2")==="Sangat baik"&&val(sh,"G5")==="Kurang"&&val(sh,"G6")==="Baik"&&val(sh,"G9")==="Sangat baik","G2 harus \"Sangat baik\", G5 \"Kurang\", G6 \"Baik\"."),ok:"Benar. Baris pertama tabel rentang hampir selalu dimulai dari 0, supaya tidak ada nilai yang jatuh ke #N/A."},
+key:"Kolom pertama tabel rentang adalah batas bawah, diurutkan naik, dan dimulai dari nilai terkecil yang mungkin."},
+{s:"Konsep",t:"HLOOKUP: tabel mendatar",base:"lookup",set:lk1,sel:"H2",fill:{down:9},
+body:"<p>Tabel poin di <code>A12:E13</code> disusun <b>mendatar</b>: predikat di baris 12, poin di baris 13. VLOOKUP mencari ke bawah, sedangkan <code>HLOOKUP</code> mencari ke samping di baris pertama tabel, lalu mengambil baris ke-sekian.</p><p><code>=HLOOKUP(G2;$B$12:$E$13;2;FALSE)</code></p><p>Argumennya sama dengan VLOOKUP, hanya \"kolom ke-\" diganti \"baris ke-\".</p>",
+task:{h:"Tantangan",q:"Isi <code>H2</code> dengan poin sesuai predikat di G2, lalu isi ke bawah sampai H9.",check:sh=>okIf(near(val(sh,"H2"),3)&&near(val(sh,"H3"),1)&&near(val(sh,"H5"),0)&&near(val(sh,"H6"),2)&&rx(sh,"H9",/HLOOKUP\(/),"H2 harus 3, H3 1, H5 0, H6 2."),ok:"Benar. Ini contoh lookup bertingkat: nilai → predikat → poin."},
+key:"V = vertical (menurun), H = horizontal (mendatar)."},
+{s:"Konsep",t:"INDEX + MATCH: mencari ke kiri",base:"lookup",set:lk2,sel:"B16",
+body:"<p>Kita tahu namanya (<code>B15</code>) dan ingin nomor pesertanya. Masalahnya, nomor ada di kolom A, di <b>kiri</b> kolom nama. VLOOKUP hanya bisa mengambil ke kanan.</p><p>Pasangan dua fungsi ini bisa mencari ke arah mana saja:</p><ul><li><code>MATCH(B15;B2:B9;0)</code>: di urutan ke berapa \"Citra\" berada? Jawabannya 3.</li><li><code>INDEX(A2:A9;3)</code>: ambil isi ke-3 dari kolom A.</li></ul><p>Digabung: <code>=INDEX(A2:A9;MATCH(B15;B2:B9;0))</code>. Angka 0 di MATCH berarti harus persis, sama seperti FALSE di VLOOKUP.</p>",
+task:{h:"Tantangan",q:"Isi <code>B16</code> dengan nomor peserta untuk nama di B15.",check:sh=>okIf(val(sh,"B16")==="P-03"&&rx(sh,"B16",/INDEX\(/)&&rx(sh,"B16",/MATCH\(B15/),"Gunakan INDEX dan MATCH. Untuk Citra hasilnya P-03."),ok:"Benar: P-03. Ketik Gita di B15, dan hasilnya menjadi P-07."},
+key:"MATCH mencari posisinya, INDEX mengambil isinya. Kolom yang dicari dan kolom hasil boleh di mana saja."},
+{s:"Konsep",t:"Lookup dua arah",base:"lookup",set:{...lk2,B16:"=INDEX(A2:A9;MATCH(B15;B2:B9;0))"},sel:"B18",
+body:"<p>Sekarang carilah nilai <b>Citra</b> di modul <b>Fungsi</b>. Kita perlu mencari barisnya berdasarkan nama dan kolomnya berdasarkan nama modul.</p><p>INDEX bisa menerima nomor baris dan nomor kolom sekaligus:</p><p><code>=INDEX(C2:E9;MATCH(B15;B2:B9;0);MATCH(B17;C1:E1;0))</code></p><ul><li>MATCH pertama: baris ke berapa untuk nama di B15.</li><li>MATCH kedua: kolom ke berapa untuk modul di B17.</li></ul><p>Cara ini sering dipakai untuk tabel tarif: kota tujuan di baris, berat di kolom.</p>",
+task:{h:"Tantangan",q:"Isi <code>B18</code> dengan nilai peserta B15 pada modul B17.",check:sh=>okIf(near(val(sh,"B18"),90)&&rx(sh,"B18",/INDEX\(C2:E9/)&&rx(sh,"B18",/MATCH\(B17/),"Gunakan INDEX(C2:E9;MATCH(…);MATCH(…)). Hasilnya 90."),ok:"Benar: 90. Ganti B17 menjadi Lookup dan B15 menjadi Hana, dan hasilnya 86."},
+key:"Range INDEX, range MATCH baris, dan range MATCH kolom harus sejajar: C2:E9 dengan B2:B9 dan C1:E1."},
+{s:"Konsep",t:"XLOOKUP: satu fungsi untuk semua",base:"lookup",set:{...lk2,B15:"Joko",B16:"=INDEX(A2:A9;MATCH(B15;B2:B9;0))",B18:"=INDEX(C2:E9;MATCH(B15;B2:B9;0);MATCH(B17;C1:E1;0))"},sel:"B16",
+body:"<p>Di Excel 2021 dan Microsoft 365, <code>XLOOKUP</code> menggantikan VLOOKUP, HLOOKUP, dan INDEX+MATCH:</p><p><code>=XLOOKUP(dicari;range_cari;range_hasil;jika_tidak_ada;mode)</code></p><ul><li>Bisa ke kiri, ke kanan, ke atas, ke bawah.</li><li>Pencarian persis secara bawaan, jadi tidak ada jebakan FALSE.</li><li>Ada argumen pesan bila data tidak ditemukan.</li><li>Mode <code>-1</code>: sama persis atau terdekat di bawahnya. Ini pengganti VLOOKUP TRUE: <code>=XLOOKUP(F2;$J$2:$J$5;$K$2:$K$5;;-1)</code>.</li></ul><p>Nama \"Joko\" di B15 tidak terdaftar, sehingga B16 menampilkan #N/A.</p>",
+task:{h:"Tantangan",q:"Ganti <code>B16</code> dengan XLOOKUP yang menampilkan <b>Tidak terdaftar</b> bila nama tidak ditemukan.",check:sh=>okIf(val(sh,"B16")==="Tidak terdaftar"&&rx(sh,"B16",/XLOOKUP\(B15[;,]B2:B9[;,]A2:A9/),"Gunakan =XLOOKUP(B15;B2:B9;A2:A9;\"Tidak terdaftar\")."),ok:"Benar. Ketik Eka di B15, dan hasilnya menjadi P-05."},
+key:"Kalau file dibuka di Excel 2019 atau lebih lama, XLOOKUP menampilkan #NAME?. Untuk file yang dibagikan luas, INDEX+MATCH paling aman."},
+{s:"Rekap",t:"Memilih fungsi lookup",base:"lookup",set:{...lk2,B16:'=XLOOKUP(B15;B2:B9;A2:A9;"Tidak terdaftar")',B18:"=INDEX(C2:E9;MATCH(B15;B2:B9;0);MATCH(B17;C1:E1;0))"},sel:"G2",
+body:"<ul><li><b>Kode, nama, NIP</b>: <code>VLOOKUP(…;FALSE)</code> atau <code>XLOOKUP</code>.</li><li><b>Rentang nilai</b> (predikat, tarif bertingkat): <code>VLOOKUP(…;TRUE)</code> dengan batas bawah yang urut naik, atau <code>XLOOKUP(…;;-1)</code>.</li><li><b>Tabel mendatar</b>: <code>HLOOKUP</code>.</li><li><b>Hasil di kiri</b>: <code>INDEX</code> + <code>MATCH</code>.</li><li><b>Baris dan kolom</b>: <code>INDEX</code> + dua <code>MATCH</code>.</li><li>Data tidak ada: tampilkan pesan dengan <code>IFERROR</code> atau argumen XLOOKUP.</li></ul><p>Latihan lanjutan ada di file latihan Excel, sheet <i>Sesi 6</i>.</p>",
+key:"Tabel acuan diletakkan terpisah, dikunci dengan $, dan diberi judul yang jelas. Rumus cukup membacanya."}]}});
+
+const CUR=[["Dasar",[[1],[2],[3]]],["Lanjutan",[[4],[5],[6]]],["Berikutnya",[[7,"Mengelola Data dan PivotTable","Sort, Filter, Tabel, Validasi Data, lalu meringkas ribuan baris dengan PivotTable."],[8,"Grafik","Memilih jenis grafik yang tepat untuk pesan yang tepat."],[9,"Format Bersyarat dan Dashboard","Menyorot yang penting dan merangkai laporan satu halaman."]]]];
 const META={};CUR.forEach(([g,ls])=>ls.forEach(l=>{META[l[0]]={g,title:LESSONS[l[0]]?.title||l[1],desc:l[2],ready:!!LESSONS[l[0]]}}));
 
 /* ---------- state ---------- */
@@ -445,7 +629,11 @@ let MODE="id";try{MODE=localStorage.getItem("kelas-excel-pemisah")||"id"}catch(e
 const $=s=>document.querySelector(s);
 let ses=1,L=null,si=0,sh=null,base=null,sel="A1",showF=false,editing=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const disp=f=>MODE==="en"?SH0.convert(f,"id","en"):f;   /* rumus di data ditulis dengan pemisah ; */
+/* data ditulis dalam gaya Excel Indonesia (pemisah ;, desimal koma, tanggal ISO) */
+function convLit(v,from,to){if(v.startsWith("="))return from===to?v:SH0.convert(v,from,to);if(v.startsWith("'"))return v;
+ const d=parseDate(v.trim(),from);if(d!==null)return fmtDate(d,to);
+ if(from!==to){const n=toNumberStr(v,from);if(n!==null&&!/%$/.test(v.trim()))return to==="en"?String(n):String(n).replace(".",",")}return v}
+const disp=f=>convLit(String(f),"id",MODE);
 
 function renderSide(){$("#side").innerHTML=CUR.map(([g,ls])=>`<div class="grp"><h3>${g}</h3>${ls.map(([n])=>{const m=META[n];return`<a href="#sesi-${n}" class="${n===ses?"on":""}"><b>${n}</b>${m.title}<small>${m.ready?(done[n]?"✓":LESSONS[n].min+" mnt"):"segera"}</small></a>`}).join("")}</div>`).join("");
 $("#prog").textContent=Object.keys(done).length+" dari "+Object.keys(LESSONS).length+" sesi selesai"}
@@ -455,8 +643,9 @@ function fmtVal(v,f){const loc=MODE==="en"?"en-US":"id-ID";
  if(f==="rp")return"Rp"+v.toLocaleString(loc,{maximumFractionDigits:0});
  if(f==="pct")return(v*100).toLocaleString(loc,{maximumFractionDigits:2})+"%";
  if(f==="jt")return v.toLocaleString(loc,{maximumFractionDigits:2});
+ if(f==="tgl")return fmtDate(v,MODE);
  return(+v.toPrecision(10)).toLocaleString(loc,{maximumFractionDigits:6})}
-const fmtOf=a=>{const m=/^([A-Z]+)/.exec(a)[1];return base.fmt[a]||base.fmt[m]||null};
+const fmtOf=a=>{const m=/^([A-Z]+)/.exec(a)[1],sf=(L&&L.steps[si].fmt)||{};return sf[a]||base.fmt[a]||sf[m]||base.fmt[m]||(sh&&sh.isDateLit(a)?"tgl":null)};
 
 function loadStep(){const st=L.steps[si];base=BASE[st.base];sh=new Sheet(MODE);
  const all=Object.assign({},base.cells,st.set||{});for(const[k,v]of Object.entries(all))sh.set(k,disp(v));
@@ -485,7 +674,10 @@ function renderTask(){const st=L.steps[si],box=$("#task");if(!st.task){box.style
  const hb=$("#hint");if(hb)hb.onclick=()=>{{const[f,n]=answer(st);hb.outerHTML=`<div class="note">Contoh: <code>${esc(f.startsWith("=")?disp(f):f)}</code>${n?" "+esc(n):""}</div>`}}}
 const ANS={"1-1":["=B2*C2"],"1-2":["=(2+3)*4"],"1-3":["=B2*C2","lalu tekan Isi ke bawah"],"1-4":["=D2*$G$2","lalu tekan Isi ke bawah"],"1-5":["15%"],"1-6":["=$A2*B$1","lalu Isi ke bawah dan Isi ke kanan"],
 "2-1":["=AVERAGE(C2:C9)"],"2-2":["=COUNT(C2:C9)"],"2-3":["76"],"2-4":["=ROUND(AVERAGE(C2:C9);1)"],
-"3-1":['=IF(D2>=$I$1;"Tercapai";"Belum")',"lalu Isi ke bawah"],"3-2":['=IF(D2>=140;"Besar";IF(D2>=100;"Sedang";"-"))',"lalu Isi ke bawah"],"3-3":["=SUMIF(C2:C9;A12;D2:D9)"],"3-4":["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","lalu Isi ke bawah"],"3-5":["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","lalu Isi ke bawah"],"3-6":['=IFERROR(VLOOKUP(A2;$H$5:$J$9;2;FALSE);"Tidak ada")',"lalu Isi ke bawah"]};
+"3-1":['=IF(D2>=$I$1;"Tercapai";"Belum")',"lalu Isi ke bawah"],"3-2":['=IF(D2>=140;"Besar";IF(D2>=100;"Sedang";"-"))',"lalu Isi ke bawah"],"3-3":["=SUMIF(C2:C9;A12;D2:D9)"],"3-4":["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","lalu Isi ke bawah"],"3-5":["=VLOOKUP(A2;$H$5:$J$9;2;FALSE)","lalu Isi ke bawah"],"3-6":['=IFERROR(VLOOKUP(A2;$H$5:$J$9;2;FALSE);"Tidak ada")',"lalu Isi ke bawah"],
+"4-1":["=PROPER(TRIM(A2))","lalu Isi ke bawah"],"4-3":['=DATEDIF(C2;$I$1;"Y")',"lalu Isi ke bawah"],"4-4":['=LOWER(SUBSTITUTE(D2;" ";"."))&"@kantor.id"',"lalu Isi ke bawah"],"4-5":['="Masuk tahun "&YEAR(C2)'],"4-6":["=NETWORKDAYS(B10;B11;B12:C12)"],
+"5-1":["=COUNTIFS(B2:B13;H1;C2:C13;H2)"],"5-2":["=SUMIFS(E2:E13;B2:B13;H1;C2:C13;H2)"],"5-3":["=MAXIFS(E2:E13;B2:B13;H1)"],"5-4":['=SUMIFS(E2:E13;A2:A13;">="&H3;A2:A13;"<="&H4)'],"5-5":["=SUMIFS($E$2:$E$13;$B$2:$B$13;$G14;$C$2:$C$13;H$13)","lalu Isi ke bawah dan Isi ke kanan"],
+"6-1":["=VLOOKUP(F2;$J$2:$K$5;2;TRUE)","lalu Isi ke bawah"],"6-2":["0, 60, 70, 85","ketik satu per satu di J2 sampai J5"],"6-3":["=HLOOKUP(G2;$B$12:$E$13;2;FALSE)","lalu Isi ke bawah"],"6-4":["=INDEX(A2:A9;MATCH(B15;B2:B9;0))"],"6-5":["=INDEX(C2:E9;MATCH(B15;B2:B9;0);MATCH(B17;C1:E1;0))"],"6-6":['=XLOOKUP(B15;B2:B9;A2:A9;"Tidak terdaftar")']};
 function answer(st){const a=ANS[ses+"-"+si];if(a)return a;const m=st.task.q.match(/<code>(=[^<]+)<\/code>/);return m?[m[1].replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt;/g,"<")]:[""]}
 function commit(text){sh.set(sel,text);flash(sel);renderSheet();renderTask()}
 function flash(a){requestAnimationFrame(()=>{const td=document.querySelector(`td[data-a="${a}"]`);if(td)td.classList.add("flash")})}
@@ -527,7 +719,7 @@ function renderLesson(){const m=META[ses];
   if(e.key.length===1&&!e.altKey){e.preventDefault();editing=true;fb.value=e.key;fb.focus()}});
  $("#fd").onclick=()=>fill("down");$("#fr").onclick=()=>fill("right");$("#sf").onclick=()=>{showF=!showF;renderSheet()};$("#rs").onclick=()=>loadStep();
  $("#mode").onchange=e=>{const old=MODE;MODE=e.target.value;try{localStorage.setItem("kelas-excel-pemisah",MODE)}catch(x){}
-  const keep={...sh.cells};sh=new Sheet(MODE);for(const[k,v]of Object.entries(keep))sh.set(k,SH0.convert(v,old,MODE));$("#ch").innerHTML=L.cheat.map(([a,b])=>`<tr><td>${esc(disp(a))}</td><td>${esc(b)}</td></tr>`).join("");renderSheet();renderTask();$("#bd").innerHTML=bodyText(L.steps[si].body)};
+  const keep={...sh.cells};sh=new Sheet(MODE);for(const[k,v]of Object.entries(keep))sh.set(k,convLit(v,old,MODE));$("#ch").innerHTML=L.cheat.map(([a,b])=>`<tr><td>${esc(disp(a))}</td><td>${esc(b)}</td></tr>`).join("");renderSheet();renderTask();$("#bd").innerHTML=bodyText(L.steps[si].body)};
  $("#bk").onclick=()=>go(si-1);$("#nx").onclick=()=>si<L.steps.length-1?go(si+1):finish();
  go(0)}
 const bodyText=b=>MODE==="en"?b.replace(/<code>([^<]*)<\/code>/g,(m,c)=>"<code>"+(c.startsWith("=")?SH0.convert(c.replace(/&gt;/g,">").replace(/&lt;/g,"<").replace(/&quot;/g,'"'),"id","en").replace(/>/g,"&gt;").replace(/</g,"&lt;"):c)+"</code>"):b;

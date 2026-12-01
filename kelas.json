@@ -28,13 +28,13 @@
   {
     "judul": "Pelatihan Excel",
     "kode": "",
-    "deskripsi": "Rumus dan referensi, fungsi dasar dan pesan error, logika dan pencarian data, dengan lembar kerja simulasi yang bisa langsung diisi rumus.",
+    "deskripsi": "Rumus dan referensi, fungsi dasar, logika, teks dan tanggal, rekap banyak syarat, sampai tabel lookup. Setiap langkah punya lembar kerja simulasi yang bisa langsung diisi rumus.",
     "url": "kelas-excel/",
-    "label": "3 sesi · prototipe",
+    "label": "6 sesi · dasar sampai tabel lookup",
     "unduhan": [
       {
-        "nama": "File latihan Excel (.xlsx)",
-        "url": "unduhan/latihan_excel_sesi1-3.xlsx"
+        "nama": "File latihan Excel sesi 1–6 (.xlsx)",
+        "url": "unduhan/latihan_excel_sesi1-6.xlsx"
       }
     ]
   }
