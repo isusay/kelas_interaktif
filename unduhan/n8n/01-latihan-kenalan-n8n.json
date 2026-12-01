@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {},
-      "id": "bec57a00-0da6-40cd-abe0-ffc56c3ccf0b",
+      "id": "9a88e6a7-e466-49a2-a862-89d59a6a9500",
       "name": "When clicking ‘Execute workflow’",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -16,7 +16,7 @@
       "parameters": {
         "jsCode": "// Contoh data tiga orang. Ganti dengan nama peserta sendiri.\nreturn [\n  { json: { nama: 'Budi Santoso', perihal: 'Undangan Rapat Komite', lampiran: true } },\n  { json: { nama: 'Siti Rahma', perihal: 'Jadwal Ujian Sekolah', lampiran: true } },\n  { json: { nama: 'Ahmad Fauzi', perihal: 'Izin Kegiatan OSIS', lampiran: false } },\n];"
       },
-      "id": "e54d8a58-d237-4357-ba34-a2ed9bb134cd",
+      "id": "d1d89e97-018e-4f23-b53e-369fe142f965",
       "name": "Data contoh",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -30,25 +30,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "d98577c9-68f2-4616-bd0b-1b7204a11d2d",
+              "id": "853cca80-5af4-46ac-aaba-26044beec960",
               "name": "nama",
               "value": "={{ $json.nama }}",
               "type": "string"
             },
             {
-              "id": "dfae1c1f-6f49-401e-9705-5fbd8b36d00e",
+              "id": "6d01aade-1f3e-42df-b64d-64c98182b8a4",
               "name": "sapaan",
               "value": "=Yth. Bapak/Ibu {{ $json.nama }}",
               "type": "string"
             },
             {
-              "id": "bb22a4ce-748e-43ed-9559-c8926e43193f",
+              "id": "fda64db7-d34e-428c-a71f-ce25355826e2",
               "name": "nama_file",
               "value": "={{ $now.toFormat('yyyy-MM-dd') }}_UM_{{ $json.perihal.replaceAll(' ', '-') }}.pdf",
               "type": "string"
             },
             {
-              "id": "3576f021-2912-4e3f-8fb0-d50dd6dc9da3",
+              "id": "30487f7c-742c-4e0e-b282-7fcb79b4db17",
               "name": "lampiran",
               "value": "={{ $json.lampiran }}",
               "type": "string"
@@ -58,7 +58,7 @@
         "includeOtherFields": false,
         "options": {}
       },
-      "id": "0bf465c7-23b7-4caa-8211-985f9f2f359f",
+      "id": "ed4bd608-91c8-4994-bf9e-975034ade78b",
       "name": "Edit Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -78,7 +78,7 @@
           },
           "conditions": [
             {
-              "id": "8e102aad-4d7b-47f1-9859-6a760059274b",
+              "id": "01929600-598a-424c-9e10-80fa119c9568",
               "leftValue": "={{ $('Data contoh').item.json.lampiran }}",
               "rightValue": "",
               "operator": {
@@ -93,7 +93,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "4a0b45ee-81ab-4a46-8ca3-13eaac9e5ec0",
+      "id": "b5d1bf78-e0a5-47fa-a62a-d64d0af96fe1",
       "name": "If",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -107,13 +107,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "563f24f5-f6c6-4fb1-bbdb-466d3be53ae4",
+              "id": "8ddfa835-5e0f-4f0d-9b38-a8af88923296",
               "name": "status",
               "value": "Arsipkan ke Drive",
               "type": "string"
             },
             {
-              "id": "5189b556-8b0a-4486-874d-cc8a68c436e6",
+              "id": "3a250a36-4f5d-4c4e-9bd6-c56e48f84af6",
               "name": "nama",
               "value": "={{ $json.nama }}",
               "type": "string"
@@ -123,7 +123,7 @@
         "includeOtherFields": false,
         "options": {}
       },
-      "id": "6777a429-990c-4b71-b38a-d8f9fe9fcbdd",
+      "id": "f41d1bf3-b809-4fa3-b588-44384c7f2811",
       "name": "Siap diarsipkan",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -137,13 +137,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "304be62f-c962-42ca-b485-6e002596642f",
+              "id": "c7b86217-d38c-4202-a0b7-ffa2e500c60a",
               "name": "status",
               "value": "Balas: mohon kirim lampirannya",
               "type": "string"
             },
             {
-              "id": "4cb6ce99-eb2c-4570-8849-6ab025482c08",
+              "id": "5f6d71f8-03ff-4447-b71e-0d8f6f97096a",
               "name": "nama",
               "value": "={{ $json.nama }}",
               "type": "string"
@@ -153,7 +153,7 @@
         "includeOtherFields": false,
         "options": {}
       },
-      "id": "dc2e5252-d589-4789-8260-b21245afadf4",
+      "id": "73de666f-8cc8-4c4e-bfda-7291cce53c91",
       "name": "Minta lampiran",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -169,8 +169,8 @@
         "width": 520,
         "color": 5
       },
-      "id": "d4bf0c12-7737-4089-a3bd-383673c72fc3",
-      "name": "Catatan f819",
+      "id": "067dba45-eac9-4ae9-846d-2ec7cf343ca6",
+      "name": "Catatan aed9",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [

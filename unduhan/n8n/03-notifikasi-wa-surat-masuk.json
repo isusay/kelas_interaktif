@@ -23,7 +23,7 @@
         "event": "rowAdded",
         "options": {}
       },
-      "id": "e3e9cae2-6d50-4976-b733-252338d48e17",
+      "id": "edc7bc87-a125-4cb3-8611-5f3a0937e08f",
       "name": "Google Sheets Trigger",
       "type": "n8n-nodes-base.googleSheetsTrigger",
       "typeVersion": 1,
@@ -58,7 +58,7 @@
           ]
         }
       },
-      "id": "613f07d9-1bd3-4c9e-b52e-bdf44c866a39",
+      "id": "8db0990a-6114-4226-b11a-23e74aae58c0",
       "name": "Kabari kepala TU",
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
@@ -74,8 +74,8 @@
         "width": 520,
         "color": 5
       },
-      "id": "6be18bf0-fcac-4bcd-b54a-b89397b86539",
-      "name": "Catatan 6807",
+      "id": "29e9775a-5af7-451f-8425-19c351956ea3",
+      "name": "Catatan 7862",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [

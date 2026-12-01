@@ -1,0 +1,399 @@
+{
+  "name": "Nota belanja lewat WhatsApp (foto → Gemini → buku kas → balasan)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "a5e4a1df-bd45-4e49-a175-7a5eb8ec9dc2",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "d9863528-699b-4022-a07f-3587ce9655cd"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04c0309f-6886-4814-b036-bd83e7d2c578",
+              "leftValue": "={{ $json.messages[0].type }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "67fa9af6-4242-46e7-87a7-1c4b500e085f",
+      "name": "Gambar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].image.id }}"
+      },
+      "id": "4390ed0d-1a42-4028-9b9c-1b8905eae54b",
+      "name": "Ambil URL media",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "9e184072-9a25-4335-bbe3-7fca6f605ce6",
+      "name": "Unduh file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "Baca foto nota belanja ini. Jawab hanya JSON tanpa penjelasan, dengan kunci: tanggal (format yyyy-mm-dd), toko, nomor_nota (null bila tidak ada), items (daftar berisi nama, jumlah, harga, subtotal), dan total. Semua nilai uang berupa angka tanpa Rp dan tanpa titik.",
+        "inputType": "binary",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "84965fec-7ada-4fdc-a271-7764e1071fa4",
+      "name": "Baca nota (AI)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "070d1efc-ed42-4efa-9cd6-41a0ca6c7461",
+              "name": "data",
+              "value": "={{ JSON.parse($json.content.parts[0].text.replace(/```json|```/g, '').trim()) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "350fe8fd-9d67-4433-a87b-40de61640275",
+      "name": "Rapikan JSON",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tanggal nota": "={{ $json.data.tanggal }}",
+            "Toko": "={{ $json.data.toko }}",
+            "Nomor nota": "={{ $json.data.nomor_nota || '-' }}",
+            "Rincian": "={{ $json.data.items.map(i => i.nama + ' x' + i.jumlah).join(', ') }}",
+            "Total": "={{ $json.data.total }}",
+            "Sumber dana": "={{ $('WhatsApp Trigger').item.json.messages[0].image.caption || 'Belum diisi' }}",
+            "Dicatat oleh": "={{ $('WhatsApp Trigger').item.json.contacts[0].profile.name }}",
+            "Status": "={{ $json.data.items.reduce((s, i) => s + Number(i.subtotal), 0) === Number($json.data.total) ? 'Cocok' : 'Perlu dicek' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tanggal nota",
+              "displayName": "Tanggal nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Toko",
+              "displayName": "Toko",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nomor nota",
+              "displayName": "Nomor nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Rincian",
+              "displayName": "Rincian",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sumber dana",
+              "displayName": "Sumber dana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Dicatat oleh",
+              "displayName": "Dicatat oleh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "107c2523-f30b-4461-923e-ac34b137c0d2",
+      "name": "Catat ke buku kas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "=Terima kasih, nota {{ $json.Toko }} sebesar Rp{{ $json.Total }} sudah tercatat di buku kas. Status: {{ $json.Status }}.",
+        "additionalFields": {}
+      },
+      "id": "0f0e3d2a-4710-4616-8f2a-8e194fb35b5e",
+      "name": "Balas bendahara",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "Terima kasih. Untuk mencatat nota, kirim FOTO nota dengan keterangan sumber dana (BOS, Komite, atau Kas sekolah).",
+        "additionalFields": {}
+      },
+      "id": "e1e15d27-b4cd-46ad-abe0-760ce1c9edc5",
+      "name": "Minta foto",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        440,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sebelum dipakai\n1. **WhatsApp Trigger**: kredensial WhatsApp OAuth API; Publish workflow dan pastikan aplikasi Meta sudah subscribe ke WABA (panduan B.7).\n2. **Ambil URL media** dan **Unduh file**: kredensial WhatsApp API yang sama. URL media hanya berlaku sebentar.\n3. **Baca nota (AI)**: kredensial Google Gemini, pilih model Flash.\n4. **Catat ke buku kas**: pilih spreadsheet dan sheet Buku Kas.\n5. Node balasan: pilih Sender Phone Number. Minta petugas menulis sumber dana di keterangan (caption) foto.",
+        "height": 280,
+        "width": 640,
+        "color": 5
+      },
+      "id": "ecd58c78-ba21-4292-8217-84afe32bd6a2",
+      "name": "Catatan 76cc",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Gambar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gambar?": {
+      "main": [
+        [
+          {
+            "node": "Ambil URL media",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Minta foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil URL media": {
+      "main": [
+        [
+          {
+            "node": "Unduh file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unduh file": {
+      "main": [
+        [
+          {
+            "node": "Baca nota (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baca nota (AI)": {
+      "main": [
+        [
+          {
+            "node": "Rapikan JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rapikan JSON": {
+      "main": [
+        [
+          {
+            "node": "Catat ke buku kas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat ke buku kas": {
+      "main": [
+        [
+          {
+            "node": "Balas bendahara",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

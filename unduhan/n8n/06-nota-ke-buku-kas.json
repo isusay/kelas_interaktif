@@ -40,7 +40,7 @@
         },
         "options": {}
       },
-      "id": "84eb860b-2fa0-4bb0-bb18-f0232f77d76d",
+      "id": "cf212d5a-4a8a-47e8-9529-b4b329455884",
       "name": "Form nota",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -48,7 +48,7 @@
         0,
         300
       ],
-      "webhookId": "3b240fb6-a7e8-436c-bfcb-0bae33ef1f4a"
+      "webhookId": "d0bf05bb-dc21-4540-a300-dc4bb5568659"
     },
     {
       "parameters": {
@@ -64,7 +64,7 @@
         "binaryPropertyName": "Foto_nota",
         "options": {}
       },
-      "id": "4555f1c4-16d4-418e-af00-c5649826abf8",
+      "id": "db659be4-f00e-4f91-a918-d6612997e814",
       "name": "Baca nota (AI)",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1,
@@ -78,7 +78,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "a0ba49a2-322f-4e45-a1bb-3f037203306a",
+              "id": "070d1efc-ed42-4efa-9cd6-41a0ca6c7461",
               "name": "data",
               "value": "={{ JSON.parse($json.content.parts[0].text.replace(/```json|```/g, '').trim()) }}",
               "type": "object"
@@ -88,7 +88,7 @@
         "includeOtherFields": false,
         "options": {}
       },
-      "id": "f961a224-f423-4889-ba40-55e2a9b7cefe",
+      "id": "a2e45c4b-cf13-4adb-8bec-ceeb5845b39a",
       "name": "Rapikan JSON",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -202,7 +202,7 @@
         },
         "options": {}
       },
-      "id": "b1c4f761-f316-4bc3-9163-f378480ef750",
+      "id": "58c72327-9a08-49f2-836d-2b77b3cbc8ff",
       "name": "Catat ke buku kas",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -218,8 +218,8 @@
         "width": 600,
         "color": 5
       },
-      "id": "c184168f-0cbb-4bfd-93d6-4618660c6a2e",
-      "name": "Catatan 37d6",
+      "id": "94e7edbc-a23c-4cd6-842e-e9782c501e48",
+      "name": "Catatan 709d",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [

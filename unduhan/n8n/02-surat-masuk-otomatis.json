@@ -18,7 +18,7 @@
           "downloadAttachments": true
         }
       },
-      "id": "0f88d74c-303c-4b2e-a6ed-e97b44a3022b",
+      "id": "30b51b48-9a6b-44f8-b2f0-74d9ef36f080",
       "name": "Gmail Trigger",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -38,7 +38,7 @@
           },
           "conditions": [
             {
-              "id": "ca1de46f-15bb-422f-a8db-0028fa63efd9",
+              "id": "67238a63-5300-4187-ad56-377935274c20",
               "leftValue": "={{ !!$binary.attachment_0 }}",
               "rightValue": "",
               "operator": {
@@ -53,7 +53,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "45b43370-bf07-44e3-bd85-2671850b1056",
+      "id": "431902e1-3493-4ab7-928d-c141c9cda89b",
       "name": "Ada lampiran?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -80,7 +80,7 @@
         },
         "options": {}
       },
-      "id": "d65c6a6f-846d-4d7c-baee-6878bc30f2a0",
+      "id": "defeb622-b40b-4a1d-87d4-8d77f79502ef",
       "name": "Upload file",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
@@ -164,7 +164,7 @@
         },
         "options": {}
       },
-      "id": "099ea410-3093-4ada-a6b7-8511079da055",
+      "id": "f2e4d3e0-7ed9-4a16-b246-6675c3124b5f",
       "name": "Catat di agenda",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -183,7 +183,7 @@
           "appendAttribution": false
         }
       },
-      "id": "51262d44-2be7-40b7-b195-a1e0ca71bd96",
+      "id": "9064e87f-3e43-43c4-84d9-0ab992317c42",
       "name": "Balas pengirim",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -202,7 +202,7 @@
           "appendAttribution": false
         }
       },
-      "id": "737bd336-bda1-4d64-9116-b1958b2ddfdd",
+      "id": "3e2ecfa6-cee7-4b86-935b-00d077d951ec",
       "name": "Minta lampiran",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -218,8 +218,8 @@
         "width": 620,
         "color": 5
       },
-      "id": "1292e1ad-75a7-448d-818f-8fcfdb1c0c28",
-      "name": "Catatan 1fdc",
+      "id": "1d50dd31-840e-481b-b473-e887d4e56b83",
+      "name": "Catatan c08e",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [

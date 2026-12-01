@@ -85,6 +85,7 @@ Buka **Credentials → Create credential**, lalu buat:
 | `04-bot-wa-kata-kunci.json` | Pesan WA → Switch → balasan otomatis | 9 |
 | `05-pengingat-kegiatan-terjadwal.json` | Setiap 07.00 → agenda kegiatan → pengingat WA | 9 |
 | `06-nota-ke-buku-kas.json` | Formulir foto nota → Gemini → buku kas | 10 |
+| `07-nota-lewat-whatsapp.json` | Foto nota via WhatsApp → Gemini → buku kas → balasan | 10 |
 
 ### Kolom spreadsheet yang dipakai
 
@@ -106,6 +107,8 @@ Buka **Credentials → Create credential**, lalu buat:
 | Login Google gagal setelah seminggu | OAuth consent screen masih *Testing* (External) | Login ulang, atau Publish app / gunakan Internal |
 | `Unexpected token` di Rapikan JSON | AI membungkus jawaban dengan ```json | Pakai `.replace(/```json\|```/g, '').trim()` sebelum `JSON.parse` |
 | Binary 'data' tidak ditemukan di node Gemini | Nama data biner dari formulir adalah `Foto_nota` | Isi Input Data Field Name: `Foto_nota` |
+| Gemini error: binary 'data' tidak ada (varian WhatsApp) | Node WhatsApp *Media → Download* hanya memberi URL | Tambahkan HTTP Request: URL `{{ $json.url }}`, kredensial WhatsApp API, Response Format **File** |
+| HTTP Request ke URL media gagal (401/404) | URL media kedaluwarsa atau kredensial salah | Unduh langsung di workflow yang sama; pakai kredensial WhatsApp API |
 | Pengingat terkirim jam yang salah | Zona waktu | Workflow → Settings → Timezone: Asia/Jakarta |
 
 ## Keamanan

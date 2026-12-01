@@ -11,7 +11,7 @@
           ]
         }
       },
-      "id": "eaaadda2-f6bc-4076-9ec9-4a7cf14f8b61",
+      "id": "322f4bc4-61b1-4171-ace7-e2c649f35986",
       "name": "Schedule Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -35,7 +35,7 @@
         },
         "options": {}
       },
-      "id": "bf325835-efb1-4cfd-8e3a-dc649ab2b3ce",
+      "id": "f3791fb1-9e7a-4dd0-bbf8-5e835fd5bf04",
       "name": "Baca agenda kegiatan",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -55,7 +55,7 @@
           },
           "conditions": [
             {
-              "id": "487920b4-84e8-4bdd-a88e-cde9a32b2187",
+              "id": "ef1e8f38-8fc2-474c-b3c4-ba4964c3305d",
               "leftValue": "={{ $json.tanggal }}",
               "rightValue": "={{ $now.plus({ days: 1 }).toFormat('yyyy-MM-dd') }}",
               "operator": {
@@ -69,7 +69,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "766b34fc-15dc-4eb5-8136-95b67e0b5d05",
+      "id": "75a3f211-0b75-4165-9f69-ff61a7f2efd0",
       "name": "Besok?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -104,7 +104,7 @@
           ]
         }
       },
-      "id": "768dbc89-10bb-4859-8474-bf1c956a6f1b",
+      "id": "7fcb3ead-adfc-4de7-958e-d5c1dec1b380",
       "name": "Ingatkan PJ",
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
@@ -120,8 +120,8 @@
         "width": 520,
         "color": 5
       },
-      "id": "c5b2fec5-38b9-4239-b2e0-3b4ec88fc9e7",
-      "name": "Catatan b592",
+      "id": "1a334eb3-bd4f-416c-8bb9-ae1ccad39de3",
+      "name": "Catatan 85b5",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
