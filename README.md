@@ -1,34 +1,21 @@
 # Kelas Interaktif
 
-Kumpulan kelas interaktif statis (HTML) yang disajikan oleh nginx, siap di-deploy di Dokploy.
+Kumpulan kelas interaktif berupa HTML statis. Dipublikasikan lewat ftiuby.cloud
+(website statis: `index.html` di folder utama, tanpa proses build).
 
 ```
-kelas-interaktif/
-├── Dockerfile          # nginx:alpine + isi folder site/
-├── nginx.conf          # cache, gzip, /healthz
-└── site/
-    ├── index.html      # halaman depan, membaca kelas.json
-    ├── kelas.json      # DAFTAR KELAS: edit di sini
-    ├── kelas-iot/index.html
-    ├── kelas-pcd/index.html
-    └── unduhan/        # zip praktikum, notebook, dsb.
+kelas_interaktif/
+├── index.html          # halaman depan, membaca kelas.json
+├── kelas.json          # DAFTAR KELAS: edit di sini
+├── kelas-iot/index.html
+├── kelas-pcd/index.html
+└── unduhan/            # zip praktikum, notebook, dsb.
 ```
-
-## Deploy di Dokploy
-
-1. Simpan folder ini di repository Git (GitHub, GitLab, Gitea, atau lainnya).
-2. Di Dokploy: **Create Project → Create Service → Application**.
-3. Sambungkan repository dan branch-nya.
-4. **Build Type: Dockerfile**, Docker file `Dockerfile`, build path `/`.
-5. Buka tab **Domains**, tambahkan domain (misalnya `kelas.kampus.ac.id`), **container port 80**, aktifkan HTTPS (Let's Encrypt).
-6. Tekan **Deploy**. Aktifkan auto deploy agar setiap push ke branch langsung memperbarui situs.
-
-Cek setelah deploy: `https://domain-anda/healthz` harus menjawab `ok`.
 
 ## Menambah kelas baru
 
-1. Taruh kelas baru di folder sendiri, misalnya `site/kelas-basis-data/index.html`.
-2. Tambahkan entri di `site/kelas.json`:
+1. Taruh kelas baru di folder sendiri, misalnya `kelas-basis-data/index.html`.
+2. Tambahkan entri di `kelas.json`:
 
 ```json
 {
@@ -43,20 +30,21 @@ Cek setelah deploy: `https://domain-anda/healthz` harus menjawab `ok`.
 }
 ```
 
-3. Commit dan push. Dokploy membangun ulang dan halaman depan otomatis menampilkan kelas baru.
+3. Commit dan push ke `main`.
 
 Aturan nama folder: huruf kecil, angka, dan tanda hubung saja (`kelas-basis-data`), tanpa spasi.
 `url` selalu diakhiri `/`.
 
+Agar pembaruan tidak tertahan tinjauan admin ftiuby, jangan menambahkan `package.json`,
+`Dockerfile`, file `.js` di folder utama, atau folder `scripts/`. JavaScript cukup ditulis
+di dalam file HTML masing-masing kelas.
+
 ## Uji di komputer sendiri
 
 ```bash
-docker build -t kelas-interaktif .
-docker run --rm -p 8080:80 kelas-interaktif
+python3 -m http.server 8080
 # buka http://localhost:8080
 ```
-
-Tanpa Docker: `cd site && python3 -m http.server 8080`.
 
 ## Catatan
 
