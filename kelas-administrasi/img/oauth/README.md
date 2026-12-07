@@ -10,7 +10,7 @@ Belum ada (silakan tambahkan, PNG, lebar sekitar 1200–1600 px):
 |---|---|
 | `gc-01-proyek-baru.png` | Dialog Select a project dengan tombol New project (sudah ada) |
 | `gc-02-api-library.png` | Halaman API Library dengan kotak pencarian (sudah ada) |
-| `gc-03-enable-api.png` | Halaman Gmail API dengan tombol Enable |
+| `gc-03-enable-api.png` | Halaman Gmail API dengan tombol Enable (sudah ada) |
 | `gc-04-get-started.png` | Google Auth Platform: Overview, tombol Get started |
 | `gc-05-app-info.png` | App name dan User support email |
 | `gc-06-audience.png` | Pilihan Audience: Internal / External |
