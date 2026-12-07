@@ -18,7 +18,7 @@ Belum ada (silakan tambahkan, PNG, lebar sekitar 1200–1600 px):
 | `gc-08-test-users.png` | Audience → Test users (untuk External) |
 | `gc-09-create-client.png` | Create OAuth client ID: Application type Web application (sudah ada) |
 | `gc-10-redirect-uri.png` | Web application + Authorized redirect URIs |
-| `gc-11-client-created.png` | Modal OAuth client created (samarkan Client Secret) |
+| `gc-11-client-created.png` | Modal OAuth client created, ID dan Secret disamarkan (sudah ada) |
 | `gg-12-pilih-akun.png` | Jendela pilih akun Google setelah Sign in with Google |
 | `gg-13-belum-diverifikasi.png` | Peringatan Google hasn't verified this app |
 | `gg-14-izin-akses.png` | Halaman izin akses (centang semua, Continue) |
