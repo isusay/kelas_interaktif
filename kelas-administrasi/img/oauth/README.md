@@ -23,5 +23,6 @@ Belum ada (silakan tambahkan, PNG, lebar sekitar 1200–1600 px):
 | `gg-13-belum-diverifikasi.png` | Peringatan Google hasn't verified this app |
 | `gg-14-izin-akses.png` | Halaman izin akses (centang semua, Continue) |
 | `n8n-05-terhubung.png` | Kredensial n8n dengan status Account connected |
+| `n8n-07-drive-signin.png` | Kredensial Google Drive dengan tombol Sign in with Google (sudah ada) |
 
 Samarkan Client Secret, alamat email, dan nomor project sebelum diunggah. Setelah file ditambahkan dan di-push ke GitHub, Redeploy di ftiuby.
