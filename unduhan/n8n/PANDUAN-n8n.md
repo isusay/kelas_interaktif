@@ -8,11 +8,13 @@ Panduan ini untuk panitia atau admin (bagian A dan B) dan untuk peserta (bagian 
 
 ## A. Kredensial Google (sekali, oleh admin)
 
+Tata cara bergambar ada di kelas interaktif: **Lampiran · Kredensial Google OAuth2 di n8n** (`kelas-administrasi/#sesi-11`).
+
 Dipakai oleh node Gmail, Gmail Trigger, Google Drive, Google Sheets, dan Google Sheets Trigger.
 
 1. Buka **console.cloud.google.com**, buat project baru, misalnya `n8n-pelatihan-tu`.
 2. **APIs & Services → Library**, aktifkan: **Gmail API**, **Google Drive API**, **Google Sheets API**.
-3. **APIs & Services → OAuth consent screen**:
+3. **APIs & Services → OAuth consent screen** (terbuka sebagai *Google Auth Platform*, klik *Get started*). Di menu **Branding → Authorized domains** tambahkan `uby.ac.id`.
    - Bila akun sekolah memakai Google Workspace (misalnya domain `sch.id`), pilih **Internal**.
    - Bila memakai akun Gmail biasa, pilih **External**. Tambahkan alamat email peserta di **Test users**.
      Pada status *Testing*, izin login Google kedaluwarsa setelah 7 hari. Ini cukup untuk pelatihan. Untuk pemakaian sungguhan, ajukan *Publish app*.
@@ -62,6 +64,7 @@ Buka **Credentials → Create credential**, lalu buat:
 | Gmail OAuth2 API | Client ID dan Secret dari admin, lalu **Sign in with Google** dengan akun TU |
 | Google Drive OAuth2 API | idem |
 | Google Sheets OAuth2 API | idem |
+| Google Sheets Trigger OAuth2 API | idem (khusus node Google Sheets Trigger, workflow 03) |
 | WhatsApp API | Access Token, Business Account ID |
 | WhatsApp OAuth API | Client ID = App ID, Client Secret = App Secret |
 | Google Gemini (PaLM) API | API key dari aistudio.google.com |

@@ -43,7 +43,7 @@
     "kode": "",
     "deskripsi": "Pelatihan guru Manajemen Perkantoran: e-arsip, email bisnis, WhatsApp Business dengan otomasi n8n, dan pencatatan nota otomatis dengan AI. Dilengkapi simulator workflow n8n di browser.",
     "url": "kelas-administrasi/",
-    "label": "3 hari · 9 sesi + pengayaan AI",
+    "label": "3 hari · 9 sesi + pengayaan AI + lampiran OAuth",
     "unduhan": [
       {
         "nama": "Workflow n8n: latihan kenalan (.json)",
