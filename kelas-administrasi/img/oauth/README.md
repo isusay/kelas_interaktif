@@ -8,7 +8,7 @@ Belum ada (silakan tambahkan, PNG, lebar sekitar 1200–1600 px):
 
 | Nama file | Isi |
 |---|---|
-| `gc-01-proyek-baru.png` | Google Cloud Console: dialog New project |
+| `gc-01-proyek-baru.png` | Dialog Select a project dengan tombol New project (sudah ada) |
 | `gc-02-api-library.png` | APIs & Services → Library, hasil pencarian Gmail API |
 | `gc-03-enable-api.png` | Halaman Gmail API dengan tombol Enable |
 | `gc-04-get-started.png` | Google Auth Platform: Overview, tombol Get started |
