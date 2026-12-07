@@ -16,7 +16,7 @@ Belum ada (silakan tambahkan, PNG, lebar sekitar 1200–1600 px):
 | `gc-06-audience.png` | Pilihan Audience: Internal / External |
 | `gc-07-authorized-domain.png` | Branding → Authorized domains: uby.ac.id |
 | `gc-08-test-users.png` | Audience → Test users (untuk External) |
-| `gc-09-create-client.png` | Credentials → Create credentials → OAuth client ID |
+| `gc-09-create-client.png` | Create OAuth client ID: Application type Web application (sudah ada) |
 | `gc-10-redirect-uri.png` | Web application + Authorized redirect URIs |
 | `gc-11-client-created.png` | Modal OAuth client created (samarkan Client Secret) |
 | `gg-12-pilih-akun.png` | Jendela pilih akun Google setelah Sign in with Google |
