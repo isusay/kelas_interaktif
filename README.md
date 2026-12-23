@@ -11,6 +11,7 @@ kelas_interaktif/
 ├── kelas-pcd/index.html
 ├── kelas-excel/index.html
 ├── kelas-administrasi/index.html
+├── kelas-game-development/index.html
 └── unduhan/            # zip praktikum, notebook, dsb.
 ```
 

@@ -82,5 +82,12 @@
         "url": "unduhan/template_buku_agenda.xlsx"
       }
     ]
+  },
+  {
+    "judul": "Game Development",
+    "kode": "TI60123",
+    "deskripsi": "Pengenalan Unreal Engine 5 dengan ilustrasi editor, Blueprint Lab, mini game Treasure Hunter, jobsheet praktikum, kuis 10 soal, dan rubrik penilaian interaktif.",
+    "url": "kelas-game-development/",
+    "label": "Semester 7 · Unreal Engine 5 · 150 menit"
   }
 ]
